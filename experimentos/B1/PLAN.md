@@ -15,12 +15,19 @@ El bloque B1 se realizará sobre `ms-postulaciones` del SSDC. El contrato de ref
 
 El diseño multietapa responderá a las dependencias y al empaquetado reales del servicio. La reducción de tamaño se comprobará mediante mediciones.
 
-## Decisiones pendientes
+## Construcción y arranque
 
-- Usar `src/postulaciones/` como ubicación propuesta para el código y contexto de construcción. Confirmar con el bloque 1 la versión del lenguaje y los comandos de construcción y arranque.
-- Acordar puerto, variables de entorno y ruta de salud con los responsables del API y Compose.
-- Definir contexto de construcción, imágenes oficiales con versión fija y usuario no root.
-- Formular la hipótesis antes de medir.
+- El contexto es `src/postulaciones/`. El POM configura Java 25 y el nombre `app`. Una vez corregida la estructura Maven, comprobar `mvn -B package` y el arranque con `java -jar target/app.jar`.
+- La configuración fija el puerto predeterminado en `8004` y el código expone `GET /health`. Usar los mismos ajustes de base de datos y de salud en las dos imágenes.
+- Diego registró que el empaquetado falla en un clon limpio. Desde el directorio del POM, Maven espera las clases en `src/main/java/` y la configuración y migración en `src/main/resources/`. Validar el empaquetado después de que se publique la corrección.
+- Fijar las versiones de las imágenes oficiales y ejecutar ambas variantes con un usuario sin privilegios. La imagen de una etapa conserva Maven y el JDK. La multietapa copia el JAR a la imagen de ejecución.
+
+## Hipótesis de trabajo para B1
+
+Espero que la imagen multietapa pese menos porque para ejecutar el servicio basta con el JRE y el JAR. También espero que, al cambiar una línea de Java, las dos imágenes se reconstruyan más rápido con caché porque Docker puede reutilizar las dependencias. Los tiempos hasta `healthy` deberían ser parecidos porque las dos imágenes arrancan el mismo servicio y usan la misma sonda.
+
+## Decisiones experimentales pendientes
+
 - Fijar modificación de código, preparación de caché, orden de ejecución y timeout de arranque.
 
 ## Mediciones
@@ -55,5 +62,5 @@ Conservaré los CSV sin edición manual en /data/. El script de /analysis/ gener
 
 B1 estará completo cuando ambas imágenes funcionen, estén las repeticiones exigidas y los resultados puedan regenerarse desde los datos originales. Las conclusiones incluirán cifras medidas y las limitaciones del experimento.
 
-Estado actual: preparación del protocolo y del .dockerignore. Sin mediciones realizadas.
+Estado actual: las dos imágenes base están descargadas. Las construcciones de diagnóstico se detuvieron en `COPY src/ ./src/` porque falta `src/` en el contexto de postulaciones. Aún no hay mediciones de B1.
 

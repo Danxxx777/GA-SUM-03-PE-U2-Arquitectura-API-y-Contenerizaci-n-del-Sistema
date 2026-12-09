@@ -38,3 +38,10 @@
 - **Problema encontrado**: El clon limpio seguía fallando al empaquetar el servicio porque las clases y los recursos estaban fuera de las rutas que espera Maven. La guía enlazaba a `INTEGRACION.md`, que todavía no estaba publicado.
 - **Solución y comprobación**: En una copia temporal se reubicaron las clases y los recursos, se levantó el servicio en Docker y se ejecutó la colección publicada. Newman completó 12 solicitudes y aprobó las 44 comprobaciones, incluido el rechazo de acceso sin JWT. La corrección de rutas quedó pendiente de publicar.
 - **Tiempo dedicado**: 1 hora y 30 minutos.
+
+### 2026-12-09 - Byron Daniel Loor Mendoza
+
+- **Integrante con avance registrado:** Byron Daniel Loor Mendoza.
+- **Trabajo realizado:** preparé los dos Dockerfiles de postulaciones. Comprobé que Docker respondía en PowerShell, descargué las imágenes base y probé las dos construcciones.
+- **Problema encontrado:** las dos pruebas fallaron en `COPY src/ ./src/`. Los archivos del servicio están junto al `pom.xml` y Docker no encuentra la carpeta `src/`.
+- **Siguiente paso:** repetir las construcciones cuando se corrija la estructura Maven. Las mediciones de B1 todavía están pendientes.
