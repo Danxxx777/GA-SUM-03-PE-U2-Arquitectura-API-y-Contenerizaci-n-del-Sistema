@@ -1,0 +1,546 @@
+{
+  "info": {
+    "name": "SSDC · GA-SUM-03 · Postulaciones",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Adaptación de la colección FORM-TL-03 de John Silva. Ejecutar en orden con una convocatoria publicada, una cuenta POSTULANTE sin postulación previa y una cuenta EVALUADOR."
+  },
+  "item": [
+    {
+      "name": "Consultar sin JWT",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/postulaciones/1",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"Estructura Problem Details\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.include.keys(\"type\",\"title\",\"status\",\"detail\",\"instance\");",
+              "  pm.expect(error.type).to.eql(\"/errores/no-autenticado\");",
+              "  pm.expect(error.status).to.eql(pm.response.code);",
+              "  [\"title\",\"detail\",\"instance\"].forEach(key => pm.expect(error[key]).to.be.a(\"string\").and.not.empty);",
+              "  pm.expect(error.instance).to.eql(pm.variables.replaceIn(\"/api/v1/postulaciones/1\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar con JWT malformado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/postulaciones/1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalido",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"Estructura Problem Details\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.include.keys(\"type\",\"title\",\"status\",\"detail\",\"instance\");",
+              "  pm.expect(error.type).to.eql(\"/errores/token-invalido\");",
+              "  pm.expect(error.status).to.eql(pm.response.code);",
+              "  [\"title\",\"detail\",\"instance\"].forEach(key => pm.expect(error[key]).to.be.a(\"string\").and.not.empty);",
+              "  pm.expect(error.instance).to.eql(pm.variables.replaceIn(\"/api/v1/postulaciones/1\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · Postulante",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"{{usuarioPostulante}}\",\n  \"clave\": \"{{clavePostulante}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Respuesta con JWT y vigencia\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.tokenType).to.eql(\"Bearer\");",
+              "  pm.expect(datos.expiresIn).to.be.a(\"number\").and.above(0);",
+              "  pm.expect(datos.accessToken.split(\".\")).to.have.lengthOf(3);",
+              "  pm.variables.set(\"tokenPostulante\", datos.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login · Evaluador",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usuario\": \"{{usuarioEvaluador}}\",\n  \"clave\": \"{{claveEvaluador}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Respuesta con JWT y vigencia\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.tokenType).to.eql(\"Bearer\");",
+              "  pm.expect(datos.expiresIn).to.be.a(\"number\").and.above(0);",
+              "  pm.expect(datos.accessToken.split(\".\")).to.have.lengthOf(3);",
+              "  pm.variables.set(\"tokenEvaluador\", datos.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear postulación",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/postulaciones",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenPostulante}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "convocatoriaId",
+              "value": "{{convocatoriaId}}",
+              "type": "text"
+            },
+            {
+              "key": "nombreCompleto",
+              "value": "Persona de Prueba SSDC",
+              "type": "text"
+            },
+            {
+              "key": "correoContacto",
+              "value": "prueba@example.com",
+              "type": "text"
+            },
+            {
+              "key": "tituloCuartoNivel",
+              "value": "Magíster en Software",
+              "type": "text"
+            },
+            {
+              "key": "aniosExperienciaDocente",
+              "value": "4",
+              "type": "text"
+            },
+            {
+              "key": "archivo",
+              "type": "file",
+              "src": "docs/api/hoja-de-vida-demo.pdf",
+              "contentType": "application/pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Esquema Postulacion\", () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"id\",\"convocatoriaId\",\"postulante\",\"tituloCuartoNivel\",\"aniosExperienciaDocente\",\"estado\",\"fechaEnvio\",\"hojaDeVida\"],\"properties\":{\"id\":{\"type\":\"integer\",\"minimum\":1},\"convocatoriaId\":{\"type\":\"integer\",\"minimum\":1},\"postulante\":{\"type\":\"object\",\"required\":[\"id\",\"nombreCompleto\",\"correo\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[a-fA-F0-9-]{36}$\"},\"nombreCompleto\":{\"type\":\"string\"},\"correo\":{\"type\":\"string\",\"format\":\"email\"}}},\"tituloCuartoNivel\":{\"type\":\"string\"},\"aniosExperienciaDocente\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":60},\"estado\":{\"type\":\"string\",\"enum\":[\"recibida\",\"en_revision\",\"llamada_a_entrevista\",\"evaluada\",\"enviada_a_autoridades\"]},\"fechaEnvio\":{\"type\":\"string\",\"format\":\"date-time\"},\"hojaDeVida\":{\"type\":\"object\",\"required\":[\"nombreArchivo\",\"tamanioBytes\",\"urlDescarga\",\"venceEn\"],\"properties\":{\"nombreArchivo\":{\"type\":\"string\"},\"tamanioBytes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5242880},\"urlDescarga\":{\"type\":\"string\",\"format\":\"uri\"},\"venceEn\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}));",
+              "pm.test(\"Convocatoria y estado\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.estado).to.eql(\"recibida\");",
+              "  pm.expect(datos.convocatoriaId).to.eql(Number(pm.variables.get(\"convocatoriaId\")));",
+              "});",
+              "pm.test(\"Location identifica la postulación creada\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/postulaciones/\"+datos.id);",
+              "  pm.variables.set(\"postulacionId\", String(datos.id));",
+              "  pm.variables.set(\"urlHojaDeVida\", datos.hojaDeVida.urlDescarga);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar postulación",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenPostulante}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Esquema Postulacion\", () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"id\",\"convocatoriaId\",\"postulante\",\"tituloCuartoNivel\",\"aniosExperienciaDocente\",\"estado\",\"fechaEnvio\",\"hojaDeVida\"],\"properties\":{\"id\":{\"type\":\"integer\",\"minimum\":1},\"convocatoriaId\":{\"type\":\"integer\",\"minimum\":1},\"postulante\":{\"type\":\"object\",\"required\":[\"id\",\"nombreCompleto\",\"correo\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[a-fA-F0-9-]{36}$\"},\"nombreCompleto\":{\"type\":\"string\"},\"correo\":{\"type\":\"string\",\"format\":\"email\"}}},\"tituloCuartoNivel\":{\"type\":\"string\"},\"aniosExperienciaDocente\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":60},\"estado\":{\"type\":\"string\",\"enum\":[\"recibida\",\"en_revision\",\"llamada_a_entrevista\",\"evaluada\",\"enviada_a_autoridades\"]},\"fechaEnvio\":{\"type\":\"string\",\"format\":\"date-time\"},\"hojaDeVida\":{\"type\":\"object\",\"required\":[\"nombreArchivo\",\"tamanioBytes\",\"urlDescarga\",\"venceEn\"],\"properties\":{\"nombreArchivo\":{\"type\":\"string\"},\"tamanioBytes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5242880},\"urlDescarga\":{\"type\":\"string\",\"format\":\"uri\"},\"venceEn\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}));",
+              "pm.test(\"Convocatoria y estado\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.estado).to.eql(\"recibida\");",
+              "  pm.expect(datos.convocatoriaId).to.eql(Number(pm.variables.get(\"convocatoriaId\")));",
+              "});",
+              "pm.test(\"Identificador de la postulación\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.variables.get(\"postulacionId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar cambio con rol POSTULANTE",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenPostulante}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Formulario de prueba revisado.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"Estructura Problem Details\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.include.keys(\"type\",\"title\",\"status\",\"detail\",\"instance\");",
+              "  pm.expect(error.type).to.eql(\"/errores/prohibido\");",
+              "  pm.expect(error.status).to.eql(pm.response.code);",
+              "  [\"title\",\"detail\",\"instance\"].forEach(key => pm.expect(error[key]).to.be.a(\"string\").and.not.empty);",
+              "  pm.expect(error.instance).to.eql(pm.variables.replaceIn(\"/api/v1/postulaciones/{{postulacionId}}/estado\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar salto de estado",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenEvaluador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"evaluada\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"Estructura Problem Details\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.include.keys(\"type\",\"title\",\"status\",\"detail\",\"instance\");",
+              "  pm.expect(error.type).to.eql(\"/errores/transicion-invalida\");",
+              "  pm.expect(error.status).to.eql(pm.response.code);",
+              "  [\"title\",\"detail\",\"instance\"].forEach(key => pm.expect(error[key]).to.be.a(\"string\").and.not.empty);",
+              "  pm.expect(error.instance).to.eql(pm.variables.replaceIn(\"/api/v1/postulaciones/{{postulacionId}}/estado\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cambiar estado a en_revision",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}/estado",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenEvaluador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"en_revision\",\n  \"motivo\": \"Formulario de prueba revisado.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Esquema Postulacion\", () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"id\",\"convocatoriaId\",\"postulante\",\"tituloCuartoNivel\",\"aniosExperienciaDocente\",\"estado\",\"fechaEnvio\",\"hojaDeVida\"],\"properties\":{\"id\":{\"type\":\"integer\",\"minimum\":1},\"convocatoriaId\":{\"type\":\"integer\",\"minimum\":1},\"postulante\":{\"type\":\"object\",\"required\":[\"id\",\"nombreCompleto\",\"correo\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[a-fA-F0-9-]{36}$\"},\"nombreCompleto\":{\"type\":\"string\"},\"correo\":{\"type\":\"string\",\"format\":\"email\"}}},\"tituloCuartoNivel\":{\"type\":\"string\"},\"aniosExperienciaDocente\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":60},\"estado\":{\"type\":\"string\",\"enum\":[\"recibida\",\"en_revision\",\"llamada_a_entrevista\",\"evaluada\",\"enviada_a_autoridades\"]},\"fechaEnvio\":{\"type\":\"string\",\"format\":\"date-time\"},\"hojaDeVida\":{\"type\":\"object\",\"required\":[\"nombreArchivo\",\"tamanioBytes\",\"urlDescarga\",\"venceEn\"],\"properties\":{\"nombreArchivo\":{\"type\":\"string\"},\"tamanioBytes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5242880},\"urlDescarga\":{\"type\":\"string\",\"format\":\"uri\"},\"venceEn\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}));",
+              "pm.test(\"Convocatoria y estado\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.estado).to.eql(\"en_revision\");",
+              "  pm.expect(datos.convocatoriaId).to.eql(Number(pm.variables.get(\"convocatoriaId\")));",
+              "});",
+              "pm.test(\"Identificador de la postulación\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.variables.get(\"postulacionId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar estado persistido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/postulaciones/{{postulacionId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenPostulante}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "pm.test(\"Esquema Postulacion\", () => pm.response.to.have.jsonSchema({\"type\":\"object\",\"required\":[\"id\",\"convocatoriaId\",\"postulante\",\"tituloCuartoNivel\",\"aniosExperienciaDocente\",\"estado\",\"fechaEnvio\",\"hojaDeVida\"],\"properties\":{\"id\":{\"type\":\"integer\",\"minimum\":1},\"convocatoriaId\":{\"type\":\"integer\",\"minimum\":1},\"postulante\":{\"type\":\"object\",\"required\":[\"id\",\"nombreCompleto\",\"correo\"],\"properties\":{\"id\":{\"type\":\"string\",\"pattern\":\"^[a-fA-F0-9-]{36}$\"},\"nombreCompleto\":{\"type\":\"string\"},\"correo\":{\"type\":\"string\",\"format\":\"email\"}}},\"tituloCuartoNivel\":{\"type\":\"string\"},\"aniosExperienciaDocente\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":60},\"estado\":{\"type\":\"string\",\"enum\":[\"recibida\",\"en_revision\",\"llamada_a_entrevista\",\"evaluada\",\"enviada_a_autoridades\"]},\"fechaEnvio\":{\"type\":\"string\",\"format\":\"date-time\"},\"hojaDeVida\":{\"type\":\"object\",\"required\":[\"nombreArchivo\",\"tamanioBytes\",\"urlDescarga\",\"venceEn\"],\"properties\":{\"nombreArchivo\":{\"type\":\"string\"},\"tamanioBytes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":5242880},\"urlDescarga\":{\"type\":\"string\",\"format\":\"uri\"},\"venceEn\":{\"type\":\"string\",\"format\":\"date-time\"}}}}}));",
+              "pm.test(\"Convocatoria y estado\", () => {",
+              "  const datos = pm.response.json();",
+              "  pm.expect(datos.estado).to.eql(\"en_revision\");",
+              "  pm.expect(datos.convocatoriaId).to.eql(Number(pm.variables.get(\"convocatoriaId\")));",
+              "});",
+              "pm.test(\"Identificador de la postulación\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.variables.get(\"postulacionId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar postulación duplicada",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/postulaciones",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenPostulante}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "convocatoriaId",
+              "value": "{{convocatoriaId}}",
+              "type": "text"
+            },
+            {
+              "key": "nombreCompleto",
+              "value": "Persona de Prueba SSDC",
+              "type": "text"
+            },
+            {
+              "key": "correoContacto",
+              "value": "prueba@example.com",
+              "type": "text"
+            },
+            {
+              "key": "tituloCuartoNivel",
+              "value": "Magíster en Software",
+              "type": "text"
+            },
+            {
+              "key": "aniosExperienciaDocente",
+              "value": "4",
+              "type": "text"
+            },
+            {
+              "key": "archivo",
+              "type": "file",
+              "src": "docs/api/hoja-de-vida-demo.pdf",
+              "contentType": "application/pdf"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\"));",
+              "pm.test(\"Estructura Problem Details\", () => {",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.include.keys(\"type\",\"title\",\"status\",\"detail\",\"instance\");",
+              "  pm.expect(error.type).to.eql(\"/errores/postulacion-duplicada\");",
+              "  pm.expect(error.status).to.eql(pm.response.code);",
+              "  [\"title\",\"detail\",\"instance\"].forEach(key => pm.expect(error[key]).to.be.a(\"string\").and.not.empty);",
+              "  pm.expect(error.instance).to.eql(pm.variables.replaceIn(\"/api/v1/postulaciones\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Descargar PDF por enlace temporal",
+      "request": {
+        "method": "GET",
+        "url": "{{urlHojaDeVida}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Content-Type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+              "pm.test(\"Cabecera de archivo PDF\", () => pm.expect(pm.response.text().startsWith(\"%PDF-\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
