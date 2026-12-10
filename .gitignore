@@ -1,0 +1,28 @@
+# Secretos: nunca se suben
+.env
+*.env
+!.env.example
+secrets/
+
+# Compilacion
+target/
+*.class
+
+# LaTeX (el PDF compilado en docs/ SI se sube)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# Editor y sistema
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
