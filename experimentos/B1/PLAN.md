@@ -62,5 +62,5 @@ Conservaré los CSV sin edición manual en /data/. El script de /analysis/ gener
 
 B1 estará completo cuando ambas imágenes funcionen, estén las repeticiones exigidas y los resultados puedan regenerarse desde los datos originales. Las conclusiones incluirán cifras medidas y las limitaciones del experimento.
 
-Estado actual: las dos imágenes base están descargadas. Las construcciones de diagnóstico se detuvieron en `COPY src/ ./src/` porque falta `src/` en el contexto de postulaciones. Aún no hay mediciones de B1.
+Las mediciones del 9 de diciembre se transcribieron de la salida de PowerShell a [data/b1.csv](../../data/b1.csv). La columna de hora quedó vacía porque el cronómetro mostró la duración, pero no guardó la hora exacta de cada corrida. El commit identifica la revisión base. Para las reconstrucciones con caché se cambió un comentario temporal en `Aplicacion.java`.
 

@@ -1,0 +1,11 @@
+\subsection{B1: construcción de una etapa y multietapa}
+
+Comparamos dos imágenes de \texttt{ms-postulaciones} a partir de la revisión \texttt{c279afa}. Las dos compilan con Maven y Java 25. La variante de una etapa conserva Maven y el JDK sobre Ubuntu Noble. La multietapa copia el JAR a un JRE 25 sobre Alpine. Ambas ejecutan el servicio como usuario sin privilegios y consultan la misma ruta \texttt{/health}. Esperábamos reducir el tamaño con la variante multietapa y el tiempo de reconstrucción al reutilizar la caché. Para el arranque esperábamos tiempos parecidos.
+
+La comparación se hizo en Windows 11 Pro con un Intel Core i7-1255U, 11,68 GB de RAM visibles para Windows y Docker Desktop 4.102.0 con Hyper-V. Hicimos tres repeticiones por variante y alternamos el orden de ejecución. Descargamos las bases antes de cronometrar. Medimos el tiempo de construcción con el cronómetro de PowerShell y el tamaño en bytes con \texttt{docker image inspect}. Para la reconstrucción cambiamos un comentario de Java y verificamos que Docker reutilizara la capa de dependencias y ejecutara otra vez el empaquetado. Para el arranque usamos las dependencias ya saludables y medimos desde el inicio del contenedor hasta el final de la primera sonda exitosa registrada por Docker.
+
+\IfFileExists{figuras/b1-resultados.tex}{\input{figuras/b1-resultados}}{\input{docs/figuras/b1-resultados}}
+
+La imagen multietapa promedió 363,46 MB frente a 905,93 MB de la imagen de una etapa, una reducción del 59,9\,\%. Sin caché, los tiempos medios fueron 28,28 s para la multietapa y 40,83 s para una etapa. Con caché bajaron a 11,74 s y 15,87 s, respectivamente. La reducción de espacio respalda usar la multietapa para desplegar postulaciones.
+
+El tiempo medio hasta \texttt{healthy} fue de 7,11 s para la multietapa y 5,52 s para una etapa. Cinco de los seis arranques estuvieron entre 5,35 y 5,63 s. La segunda corrida multietapa tardó 10,61 s y se conservó en el análisis. Con tres repeticiones y ese nivel de variación, la evidencia es insuficiente para atribuir una diferencia de arranque a la cantidad de etapas. La comparación también cambia la base de ejecución y el paso de instalación de paquetes. Los tiempos de construcción pueden variar con la red y la carga de la máquina. El intervalo de la sonda afecta el momento en que Docker informa el estado saludable.

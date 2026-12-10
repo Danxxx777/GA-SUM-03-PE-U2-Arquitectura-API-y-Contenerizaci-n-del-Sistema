@@ -44,7 +44,7 @@
 - **Integrante con avance registrado:** Byron Daniel Loor Mendoza.
 - **Trabajo realizado:** preparé los dos Dockerfiles de postulaciones. Comprobé que Docker respondía en PowerShell, descargué las imágenes base y probé las dos construcciones.
 - **Problema encontrado:** las dos pruebas fallaron en `COPY src/ ./src/`. Los archivos del servicio están junto al `pom.xml` y Docker no encuentra la carpeta `src/`.
-- **Siguiente paso:** repetir las construcciones cuando se corrija la estructura Maven. Las mediciones de B1 todavía están pendientes.
+- **Mediciones:** después de recibir la corrección de Maven, construí y probé las dos imágenes. Hice tres repeticiones por variante para medir tamaño, construcción sin caché, reconstrucción tras cambiar una línea y arranque hasta `healthy`. Los resultados quedaron en [data/b1.csv](data/b1.csv).
 
 2026-12-09 · Diego Giraldo
 
