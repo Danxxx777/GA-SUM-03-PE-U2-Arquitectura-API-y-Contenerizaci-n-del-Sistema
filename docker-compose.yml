@@ -1,0 +1,236 @@
+# GA-PE-U2 · Bloque 3. ms-postulaciones con su base de datos, Portainer y el resto del SSDC que necesita.
+# Los valores salen del archivo .env (copiar .env.example). Ningun secreto va escrito en este archivo.
+#
+# identidad, convocatorias, notificaciones y gateway son del SSDC del equipo CHRS. Su codigo esta copiado en src/
+# sin cambios; el origen y el commit exacto estan en src/ORIGEN-SSDC.md.
+name: ssdc-pe-u2
+
+services:
+  # --- Microservicio principal de esta practica -------------------------------------------------------
+  postulaciones:
+    build: ./src/postulaciones
+    container_name: pe-postulaciones
+    environment:
+      PORT: 8004
+      DB_HOST: db-postulaciones
+      DB_PORT: 5432
+      DB_NAME: ${DB_POSTULACIONES_NAME:?falta DB_POSTULACIONES_NAME en .env}
+      DB_USER: ${DB_POSTULACIONES_USER:?falta DB_POSTULACIONES_USER en .env}
+      DB_PASSWORD: ${DB_POSTULACIONES_PASSWORD:?falta DB_POSTULACIONES_PASSWORD en .env}
+      IDENTIDAD_URL: http://identidad:8001
+      CONVOCATORIAS_URL: http://convocatorias:8002
+      ARCHIVOS_URL: http://localhost:8000
+      ARCHIVOS_SECRETO: ${ARCHIVOS_SECRETO:?falta ARCHIVOS_SECRETO en .env}
+    ports:
+      - "127.0.0.1:8004:8004"   # para consultar /health desde este equipo; el acceso normal es por el gateway
+    networks: [pe-red]
+    restart: unless-stopped
+    # Arranca solo cuando su base esta saludable y los servicios que consulta responden.
+    depends_on:
+      db-postulaciones:
+        condition: service_healthy
+      identidad:
+        condition: service_healthy
+      convocatorias:
+        condition: service_healthy
+
+  db-postulaciones:
+    image: postgres:16.6
+    container_name: pe-db-postulaciones
+    environment:
+      POSTGRES_DB: ${DB_POSTULACIONES_NAME:?falta DB_POSTULACIONES_NAME en .env}
+      POSTGRES_USER: ${DB_POSTULACIONES_USER:?falta DB_POSTULACIONES_USER en .env}
+      POSTGRES_PASSWORD: ${DB_POSTULACIONES_PASSWORD:?falta DB_POSTULACIONES_PASSWORD en .env}
+    volumes:
+      - db-postulaciones-datos:/var/lib/postgresql/data   # los datos sobreviven a reinicios y a "docker compose down"
+    networks: [pe-red]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # --- Monitoreo de contenedores -----------------------------------------------------------------------
+  # Panel en https://localhost:9443 (certificado propio: el navegador avisa). Al entrar por primera vez
+  # hay que crear el usuario administrador en los primeros 5 minutos o Portainer se bloquea.
+  portainer:
+    image: portainer/portainer-ce:2.21.5
+    container_name: pe-portainer
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-datos:/data
+    networks: [pe-red]
+    restart: unless-stopped
+
+  # --- API Gateway y servicios del SSDC que postulaciones necesita -------------------------------------
+  gateway:
+    build: ./src/gateway
+    container_name: pe-gateway
+    environment:
+      PORT: 8000
+      IDENTIDAD_URL: http://identidad:8001
+      CONVOCATORIAS_URL: http://convocatorias:8002
+      NOTIFICACIONES_URL: http://notificaciones:8003
+      POSTULACIONES_URL: http://postulaciones:8004
+    ports:
+      - "8000:8000"
+    networks: [pe-red]
+    restart: unless-stopped
+    depends_on:
+      identidad:
+        condition: service_healthy
+      convocatorias:
+        condition: service_healthy
+      notificaciones:
+        condition: service_healthy
+      postulaciones:
+        condition: service_healthy
+
+  identidad:
+    build: ./src/identidad
+    container_name: pe-identidad
+    environment:
+      PORT: 8001
+      DB_HOST: db-identidad
+      DB_PORT: 5432
+      DB_NAME: ${DB_IDENTIDAD_NAME:?falta DB_IDENTIDAD_NAME en .env}
+      DB_USER: ${DB_IDENTIDAD_USER:?falta DB_IDENTIDAD_USER en .env}
+      DB_PASSWORD: ${DB_IDENTIDAD_PASSWORD:?falta DB_IDENTIDAD_PASSWORD en .env}
+      ADMIN_USUARIO: ${ADMIN_USUARIO:?falta ADMIN_USUARIO en .env}
+      ADMIN_CLAVE: ${ADMIN_CLAVE:?falta ADMIN_CLAVE en .env}
+    volumes:
+      - identidad-claves:/claves
+    networks: [pe-red]
+    restart: unless-stopped
+    depends_on:
+      db-identidad:
+        condition: service_healthy
+
+  convocatorias:
+    build: ./src/convocatorias
+    container_name: pe-convocatorias
+    environment:
+      PORT: 8002
+      DB_HOST: db-convocatorias
+      DB_PORT: 5432
+      DB_NAME: ${DB_CONVOCATORIAS_NAME:?falta DB_CONVOCATORIAS_NAME en .env}
+      DB_USER: ${DB_CONVOCATORIAS_USER:?falta DB_CONVOCATORIAS_USER en .env}
+      DB_PASSWORD: ${DB_CONVOCATORIAS_PASSWORD:?falta DB_CONVOCATORIAS_PASSWORD en .env}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
+    networks: [pe-red]
+    restart: unless-stopped
+    depends_on:
+      db-convocatorias:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+
+  notificaciones:
+    build: ./src/notificaciones
+    container_name: pe-notificaciones
+    environment:
+      PORT: 8003
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
+    networks: [pe-red]
+    restart: unless-stopped
+    depends_on:
+      rabbitmq-init:
+        condition: service_completed_successfully
+
+  db-identidad:
+    image: postgres:16.6
+    container_name: pe-db-identidad
+    environment:
+      POSTGRES_DB: ${DB_IDENTIDAD_NAME:?falta DB_IDENTIDAD_NAME en .env}
+      POSTGRES_USER: ${DB_IDENTIDAD_USER:?falta DB_IDENTIDAD_USER en .env}
+      POSTGRES_PASSWORD: ${DB_IDENTIDAD_PASSWORD:?falta DB_IDENTIDAD_PASSWORD en .env}
+    volumes:
+      - db-identidad-datos:/var/lib/postgresql/data
+    networks: [pe-red]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-convocatorias:
+    image: postgres:16.6
+    container_name: pe-db-convocatorias
+    environment:
+      POSTGRES_DB: ${DB_CONVOCATORIAS_NAME:?falta DB_CONVOCATORIAS_NAME en .env}
+      POSTGRES_USER: ${DB_CONVOCATORIAS_USER:?falta DB_CONVOCATORIAS_USER en .env}
+      POSTGRES_PASSWORD: ${DB_CONVOCATORIAS_PASSWORD:?falta DB_CONVOCATORIAS_PASSWORD en .env}
+    volumes:
+      - db-convocatorias-datos:/var/lib/postgresql/data
+    networks: [pe-red]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13.7-management
+    container_name: pe-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?falta RABBITMQ_USER en .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?falta RABBITMQ_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:15672:15672"   # panel, solo accesible desde este equipo
+    volumes:
+      - rabbitmq-datos:/var/lib/rabbitmq
+    networks: [pe-red]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # Carga el exchange y las colas por la API del panel y termina con codigo 0.
+  rabbitmq-init:
+    image: curlimages/curl:8.10.1
+    container_name: pe-rabbitmq-init
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        curl -fsS --retry 15 --retry-delay 2 --retry-connrefused
+        -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD"
+        -H "Content-Type: application/json"
+        -X POST --data-binary @/init/definitions.json
+        http://rabbitmq:15672/api/definitions
+        && echo "RabbitMQ listo"
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./rabbitmq/definitions.json:/init/definitions.json:ro
+    networks: [pe-red]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: "no"
+
+networks:
+  pe-red:
+    name: pe-red
+
+volumes:
+  db-postulaciones-datos:
+  db-identidad-datos:
+  db-convocatorias-datos:
+  rabbitmq-datos:
+  identidad-claves:
+  portainer-datos:

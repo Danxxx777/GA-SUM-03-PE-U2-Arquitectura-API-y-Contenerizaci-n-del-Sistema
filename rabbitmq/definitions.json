@@ -1,0 +1,17 @@
+{
+  "exchanges": [
+    { "name": "ssdc.eventos", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "ssdc.eventos.dlx", "vhost": "/", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    {
+      "name": "notificaciones.convocatoria-publicada", "vhost": "/", "durable": true, "auto_delete": false,
+      "arguments": { "x-dead-letter-exchange": "ssdc.eventos.dlx" }
+    },
+    { "name": "notificaciones.convocatoria-publicada.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "source": "ssdc.eventos", "vhost": "/", "destination": "notificaciones.convocatoria-publicada", "destination_type": "queue", "routing_key": "convocatoria.publicada", "arguments": {} },
+    { "source": "ssdc.eventos.dlx", "vhost": "/", "destination": "notificaciones.convocatoria-publicada.dlq", "destination_type": "queue", "routing_key": "", "arguments": {} }
+  ]
+}
