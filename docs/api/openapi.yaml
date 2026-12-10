@@ -1,0 +1,774 @@
+openapi: 3.0.3
+info:
+  title: API REST de postulaciones del SSDC
+  version: 1.0.0
+  description: |
+    Contrato del microservicio `postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC)
+    de la UTEQ, el que atiende el proceso central del negocio: que un postulante envíe su hoja de vida y
+    que la institución siga el estado de esa postulación.
+
+    **Cómo se usa**
+    - Todas las rutas pasan por el gateway (`http://localhost:8000`) y exigen un JWT RS256 en
+      `Authorization: Bearer <token>`, emitido por el servicio `identidad`.
+    - El rol que puede usar cada operación está en `x-roles`: `POSTULANTE`, `EVALUADOR`, `REVISOR`
+      y `ADMINISTRADOR`.
+    - Todos los errores tienen el mismo formato, `application/problem+json` (RFC 9457), con el
+      esquema `Problema`.
+    - Las fechas van en ISO 8601, en UTC y con sufijo `Z`.
+    - Los listados se paginan con `page` (desde 1) y `size` (10 por defecto, 50 como máximo).
+
+    Para crear una postulación, el servicio consulta a `convocatorias` si la convocatoria existe y está
+    publicada. No lee su base de datos.
+  contact:
+    name: John Jairo Silva Triviño (equipo CHRS)
+    url: https://github.com/Johnst2000/pfc-ssdc-distribuido
+servers:
+  - url: http://localhost:8000
+    description: Gateway del SSDC (entrada de todas las solicitudes)
+  - url: http://localhost:8004
+    description: Servicio postulaciones directo (solo para depurar, sin gateway)
+tags:
+  - name: Postulaciones
+    description: Envío de la hoja de vida, consulta del estado y seguimiento de cada postulación
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/postulaciones:
+    post:
+      tags: [Postulaciones]
+      summary: Enviar una postulación con la hoja de vida en PDF
+      description: |
+        Crea la postulación de quien está autenticado (su identificador es el `sub` del token) y guarda
+        su hoja de vida. La postulación nace en estado `recibida`.
+
+        Si la convocatoria no existe o no está `publicada`, responde 404. Si el postulante ya tiene una
+        postulación en esa convocatoria, responde 409.
+      operationId: crearPostulacion
+      x-roles: [POSTULANTE]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PostulacionCrear'
+            encoding:
+              archivo:
+                contentType: application/pdf
+            example:
+              convocatoriaId: 3
+              nombreCompleto: Carlos Andrés Mendoza Vera
+              correoContacto: carlos.mendoza@example.com
+              tituloCuartoNivel: Magíster en Tecnologías de la Información
+              aniosExperienciaDocente: 4
+              archivo: hoja_de_vida_mendoza.pdf
+      responses:
+        '201':
+          description: Postulación creada
+          headers:
+            Location:
+              description: Ruta de la postulación creada
+              schema:
+                type: string
+              example: /api/v1/postulaciones/318
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 318
+                convocatoriaId: 3
+                postulante:
+                  id: 3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97
+                  nombreCompleto: Carlos Andrés Mendoza Vera
+                  correo: carlos.mendoza@example.com
+                tituloCuartoNivel: Magíster en Tecnologías de la Información
+                aniosExperienciaDocente: 4
+                estado: recibida
+                fechaEnvio: '2026-12-03T09:42:10Z'
+                hojaDeVida:
+                  nombreArchivo: hoja_de_vida_mendoza.pdf
+                  tamanioBytes: 356120
+                  urlDescarga: https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e
+                  venceEn: '2026-12-03T10:42:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalformada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El postulante ya tiene una postulación en esa convocatoria
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/postulacion-duplicada
+                title: Postulación duplicada
+                status: 409
+                detail: Ya existe una postulación suya en la convocatoria 3.
+                instance: /api/v1/postulaciones
+        '422':
+          $ref: '#/components/responses/DatosInvalidos'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    get:
+      tags: [Postulaciones]
+      summary: Listar las postulaciones
+      description: |
+        Devuelve una página de postulaciones, de la más reciente a la más antigua. Quien tiene el rol
+        `POSTULANTE` solo ve las suyas; los demás roles ven todas.
+
+        Si `convocatoriaId` no corresponde a una convocatoria existente, responde 404. Si existe pero no
+        tiene postulaciones, responde 200 con `items` vacío.
+      operationId: listarPostulaciones
+      x-roles: [POSTULANTE, EVALUADOR, REVISOR, ADMINISTRADOR]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: convocatoriaId
+          in: query
+          description: Muestra solo las postulaciones de esa convocatoria
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 3
+        - name: estado
+          in: query
+          description: Muestra solo las postulaciones en ese estado
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoPostulacion'
+          example: recibida
+      responses:
+        '200':
+          description: Página de postulaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPostulaciones'
+              example:
+                items:
+                  - id: 318
+                    convocatoriaId: 3
+                    postulante:
+                      id: 3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97
+                      nombreCompleto: Carlos Andrés Mendoza Vera
+                      correo: carlos.mendoza@example.com
+                    tituloCuartoNivel: Magíster en Tecnologías de la Información
+                    aniosExperienciaDocente: 4
+                    estado: recibida
+                    fechaEnvio: '2026-12-03T09:42:10Z'
+                    hojaDeVida:
+                      nombreArchivo: hoja_de_vida_mendoza.pdf
+                      tamanioBytes: 356120
+                      urlDescarga: https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e
+                      venceEn: '2026-12-03T10:42:10Z'
+                page: 1
+                size: 10
+                total: 1
+        '400':
+          $ref: '#/components/responses/SolicitudMalformada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          description: El filtro `convocatoriaId` no corresponde a ninguna convocatoria
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/no-encontrado
+                title: No encontrado
+                status: 404
+                detail: No existe la convocatoria 99.
+                instance: /api/v1/postulaciones
+        '422':
+          description: Algún parámetro de consulta no es válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaValidacion'
+              example:
+                type: /errores/validacion
+                title: Datos inválidos
+                status: 422
+                detail: La solicitud tiene campos inválidos.
+                instance: /api/v1/postulaciones
+                errores:
+                  - campo: size
+                    motivo: debe ser menor o igual a 50
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}:
+    get:
+      tags: [Postulaciones]
+      summary: Consultar una postulación por su identificador
+      description: |
+        Devuelve la postulación con su estado actual y el enlace temporal para abrir la hoja de vida.
+        Quien tiene el rol `POSTULANTE` solo puede consultar una postulación suya; si es de otra
+        persona, responde 403.
+      operationId: obtenerPostulacion
+      x-roles: [POSTULANTE, EVALUADOR, REVISOR, ADMINISTRADOR]
+      parameters:
+        - $ref: '#/components/parameters/PostulacionId'
+      responses:
+        '200':
+          description: Postulación encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 318
+                convocatoriaId: 3
+                postulante:
+                  id: 3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97
+                  nombreCompleto: Carlos Andrés Mendoza Vera
+                  correo: carlos.mendoza@example.com
+                tituloCuartoNivel: Magíster en Tecnologías de la Información
+                aniosExperienciaDocente: 4
+                estado: en_revision
+                fechaEnvio: '2026-12-03T09:42:10Z'
+                hojaDeVida:
+                  nombreArchivo: hoja_de_vida_mendoza.pdf
+                  tamanioBytes: 356120
+                  urlDescarga: https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e
+                  venceEn: '2026-12-03T10:42:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalformada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/DatosInvalidos'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}/estado:
+    put:
+      tags: [Postulaciones]
+      summary: Reemplazar el estado de una postulación
+      description: |
+        Cambia el estado y deja el cambio en el historial, con quién lo hizo y por qué. Los estados solo
+        avanzan al siguiente, en este orden: `recibida`, `en_revision`, `llamada_a_entrevista`,
+        `evaluada`, `enviada_a_autoridades`. Saltarse uno o volver atrás responde 409.
+
+        Solo el rol `EVALUADOR` puede usar esta ruta.
+      operationId: cambiarEstadoPostulacion
+      x-roles: [EVALUADOR]
+      parameters:
+        - $ref: '#/components/parameters/PostulacionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: en_revision
+              motivo: La hoja de vida está completa y cumple los requisitos mínimos.
+      responses:
+        '200':
+          description: Estado reemplazado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Postulacion'
+              example:
+                id: 318
+                convocatoriaId: 3
+                postulante:
+                  id: 3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97
+                  nombreCompleto: Carlos Andrés Mendoza Vera
+                  correo: carlos.mendoza@example.com
+                tituloCuartoNivel: Magíster en Tecnologías de la Información
+                aniosExperienciaDocente: 4
+                estado: en_revision
+                fechaEnvio: '2026-12-03T09:42:10Z'
+                hojaDeVida:
+                  nombreArchivo: hoja_de_vida_mendoza.pdf
+                  tamanioBytes: 356120
+                  urlDescarga: https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e
+                  venceEn: '2026-12-03T10:42:10Z'
+        '400':
+          $ref: '#/components/responses/SolicitudMalformada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El nuevo estado no es el siguiente en el orden definido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: /errores/transicion-invalida
+                title: Transición de estado inválida
+                status: 409
+                detail: No se puede pasar de recibida a evaluada.
+                instance: /api/v1/postulaciones/318/estado
+        '422':
+          $ref: '#/components/responses/DatosInvalidos'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /api/v1/postulaciones/{id}/historial:
+    get:
+      tags: [Postulaciones]
+      summary: Listar los cambios de estado de una postulación
+      description: |
+        Devuelve cada cambio de estado, del más reciente al más antiguo. La primera entrada de la
+        postulación (`recibida`) no tiene estado anterior. Quien tiene el rol `POSTULANTE` solo puede ver
+        el historial de una postulación suya; si es de otra persona, responde 403.
+      operationId: listarHistorialPostulacion
+      x-roles: [POSTULANTE, EVALUADOR, REVISOR, ADMINISTRADOR]
+      parameters:
+        - $ref: '#/components/parameters/PostulacionId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página del historial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaHistorial'
+              example:
+                items:
+                  - estadoAnterior: recibida
+                    estado: en_revision
+                    fecha: '2026-12-04T14:05:00Z'
+                    responsable: Coordinación de la carrera de Software
+                    motivo: La hoja de vida está completa y cumple los requisitos mínimos.
+                  - estado: recibida
+                    fecha: '2026-12-03T09:42:10Z'
+                    responsable: Sistema
+                page: 1
+                size: 10
+                total: 2
+        '400':
+          $ref: '#/components/responses/SolicitudMalformada'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/DatosInvalidos'
+        '429':
+          $ref: '#/components/responses/LimiteSuperado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT firmado con RS256 por el servicio `identidad`. Se obtiene con `POST /api/v1/auth/login`.
+  headers:
+    RetryAfter:
+      description: Segundos que el cliente debe esperar antes de reintentar
+      schema:
+        type: integer
+        minimum: 1
+        example: 5
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Número de página, desde 1
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      example: 1
+    Size:
+      name: size
+      in: query
+      description: Elementos por página
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+      example: 10
+    PostulacionId:
+      name: id
+      in: path
+      description: Identificador de la postulación
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 318
+  responses:
+    SolicitudMalformada:
+      description: La solicitud no se puede leer (JSON roto, multipart sin delimitador, URL mal codificada)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/solicitud-malformada
+            title: Solicitud mal formada
+            status: 400
+            detail: El cuerpo de la solicitud no se puede leer.
+            instance: /api/v1/postulaciones
+    NoAutenticado:
+      description: Falta el token (`/errores/no-autenticado`) o está vencido o mal firmado (`/errores/token-invalido`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/no-autenticado
+            title: No autenticado
+            status: 401
+            detail: Falta el token de acceso.
+            instance: /api/v1/postulaciones
+    Prohibido:
+      description: El rol no puede usar la ruta, o la postulación es de otra persona
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/prohibido
+            title: Acceso prohibido
+            status: 403
+            detail: Su rol no tiene acceso a este recurso.
+            instance: /api/v1/postulaciones/318
+    NoEncontrado:
+      description: La postulación, o la convocatoria a la que se postula, no existe
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/no-encontrado
+            title: No encontrado
+            status: 404
+            detail: No existe la postulación 318.
+            instance: /api/v1/postulaciones/318
+    DatosInvalidos:
+      description: Algún campo o parámetro no cumple las reglas del esquema
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemaValidacion'
+          example:
+            type: /errores/validacion
+            title: Datos inválidos
+            status: 422
+            detail: La solicitud tiene campos inválidos.
+            instance: /api/v1/postulaciones
+            errores:
+              - campo: correoContacto
+                motivo: debe ser un correo válido
+    LimiteSuperado:
+      description: Demasiadas solicitudes en poco tiempo
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/limite-superado
+            title: Límite de solicitudes superado
+            status: 429
+            detail: Superó el límite de solicitudes por minuto.
+            instance: /api/v1/postulaciones
+    ErrorInterno:
+      description: Falla inesperada del servicio
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Error interno del servidor
+            status: 500
+            detail: Ocurrió un error interno.
+            instance: /api/v1/postulaciones
+    ServicioNoDisponible:
+      description: |
+        El servicio no responde a tiempo, el circuito del gateway está abierto
+        (`/errores/servicio-no-disponible`) o RabbitMQ no responde al publicar el evento
+        (`/errores/broker-no-disponible`)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: /errores/servicio-no-disponible
+            title: Servicio no disponible
+            status: 503
+            detail: El servicio postulaciones no responde. Intente de nuevo en unos segundos.
+            instance: /api/v1/postulaciones
+  schemas:
+    Problema:
+      type: object
+      description: Formato único de error (RFC 9457) que usan todas las rutas
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          description: Ruta estable que identifica el tipo de error; el cliente decide por ella, no por el texto
+          example: /errores/no-encontrado
+        title:
+          type: string
+          description: Resumen corto del error
+          example: No encontrado
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: Código HTTP de la respuesta
+          example: 404
+        detail:
+          type: string
+          description: Explicación de este caso concreto
+          example: No existe la postulación 318.
+        instance:
+          type: string
+          description: Ruta de la solicitud que falló
+          example: /api/v1/postulaciones/318
+    ProblemaValidacion:
+      description: Un `Problema` que además lista los campos inválidos
+      allOf:
+        - $ref: '#/components/schemas/Problema'
+        - type: object
+          required: [errores]
+          properties:
+            errores:
+              type: array
+              items:
+                type: object
+                required: [campo, motivo]
+                properties:
+                  campo:
+                    type: string
+                    example: correoContacto
+                  motivo:
+                    type: string
+                    example: debe ser un correo válido
+    EstadoPostulacion:
+      type: string
+      description: Etapa en la que está la postulación
+      enum: [recibida, en_revision, llamada_a_entrevista, evaluada, enviada_a_autoridades]
+      example: recibida
+    PostulacionCrear:
+      type: object
+      description: Datos del formulario de postulación (multipart/form-data)
+      required: [convocatoriaId, nombreCompleto, correoContacto, tituloCuartoNivel, aniosExperienciaDocente, archivo]
+      properties:
+        convocatoriaId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Convocatoria a la que se postula; debe estar publicada
+          example: 3
+        nombreCompleto:
+          type: string
+          minLength: 5
+          maxLength: 120
+          example: Carlos Andrés Mendoza Vera
+        correoContacto:
+          type: string
+          format: email
+          maxLength: 120
+          example: carlos.mendoza@example.com
+        tituloCuartoNivel:
+          type: string
+          minLength: 5
+          maxLength: 150
+          description: Título de cuarto nivel que declara el postulante
+          example: Magíster en Tecnologías de la Información
+        aniosExperienciaDocente:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: Años de experiencia como docente
+          example: 4
+        archivo:
+          type: string
+          format: binary
+          description: Hoja de vida en PDF, de hasta 5 MB
+    HojaDeVida:
+      type: object
+      required: [nombreArchivo, tamanioBytes, urlDescarga, venceEn]
+      properties:
+        nombreArchivo:
+          type: string
+          example: hoja_de_vida_mendoza.pdf
+        tamanioBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 5242880
+          example: 356120
+        urlDescarga:
+          type: string
+          format: uri
+          description: Enlace temporal para abrir el PDF
+          example: https://storage.example.com/postulaciones/318/hoja_de_vida_mendoza.pdf?firma=7c1a9e
+        venceEn:
+          type: string
+          format: date-time
+          description: Momento en que el enlace deja de funcionar
+          example: '2026-12-03T10:42:10Z'
+    PostulanteResumen:
+      type: object
+      required: [id, nombreCompleto, correo]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Es el `sub` del token; el usuario vive en el servicio `identidad`
+          example: 3b8f6c1e-7d42-4a0b-9c55-2e1f0a6d8b97
+        nombreCompleto:
+          type: string
+          example: Carlos Andrés Mendoza Vera
+        correo:
+          type: string
+          format: email
+          example: carlos.mendoza@example.com
+    Postulacion:
+      type: object
+      required: [id, convocatoriaId, postulante, tituloCuartoNivel, aniosExperienciaDocente, estado, fechaEnvio, hojaDeVida]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 318
+        convocatoriaId:
+          type: integer
+          format: int64
+          example: 3
+        postulante:
+          $ref: '#/components/schemas/PostulanteResumen'
+        tituloCuartoNivel:
+          type: string
+          example: Magíster en Tecnologías de la Información
+        aniosExperienciaDocente:
+          type: integer
+          minimum: 0
+          example: 4
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        fechaEnvio:
+          type: string
+          format: date-time
+          example: '2026-12-03T09:42:10Z'
+        hojaDeVida:
+          $ref: '#/components/schemas/HojaDeVida'
+    PaginaPostulaciones:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Postulacion'
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        size:
+          type: integer
+          minimum: 1
+          example: 10
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Cantidad de postulaciones que cumplen el filtro, en todas las páginas
+          example: 1
+    CambioEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        motivo:
+          type: string
+          maxLength: 300
+          description: Razón del cambio; queda en el historial
+          example: La hoja de vida está completa y cumple los requisitos mínimos.
+    EntradaHistorial:
+      type: object
+      required: [estado, fecha, responsable]
+      properties:
+        estadoAnterior:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        estado:
+          $ref: '#/components/schemas/EstadoPostulacion'
+        fecha:
+          type: string
+          format: date-time
+          example: '2026-12-04T14:05:00Z'
+        responsable:
+          type: string
+          description: Quién hizo el cambio; `Sistema` en el alta
+          example: Coordinación de la carrera de Software
+        motivo:
+          type: string
+          example: La hoja de vida está completa y cumple los requisitos mínimos.
+    PaginaHistorial:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntradaHistorial'
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        size:
+          type: integer
+          minimum: 1
+          example: 10
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 2
