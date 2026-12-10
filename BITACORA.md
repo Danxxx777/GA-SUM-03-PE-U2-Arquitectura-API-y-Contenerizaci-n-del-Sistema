@@ -45,3 +45,22 @@
 - **Trabajo realizado:** preparé los dos Dockerfiles de postulaciones. Comprobé que Docker respondía en PowerShell, descargué las imágenes base y probé las dos construcciones.
 - **Problema encontrado:** las dos pruebas fallaron en `COPY src/ ./src/`. Los archivos del servicio están junto al `pom.xml` y Docker no encuentra la carpeta `src/`.
 - **Siguiente paso:** repetir las construcciones cuando se corrija la estructura Maven. Las mediciones de B1 todavía están pendientes.
+
+2026-12-09 · Diego Giraldo
+
+- Integrantes presentes: Diego Giraldo.
+- Commit(s):
+  - [1e02abd](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/1e02abd) — Create .gitkeep.
+  - [4d6fe62](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/4d6fe62) — Agrega la colección Postman y las pruebas del flujo de postulaciones.
+  - [f1ab705](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/f1ab705) — Delete docs/api/.gitkeep.
+  - [866001b](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/866001b) — Indicaciones para repetir la demostración con cuentas y datos de prueba.
+  - [2ca1677](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2ca1677) — Reubica cinco clases de la API en `src/main/java/`.
+  - [79c0e17](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/79c0e17) — Reubica `Problemas.java` en el paquete de postulaciones.
+  - [bb55cf8](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/bb55cf8) — Ubica `application.properties` en `src/main/resources/`.
+  - [840ea2b](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/840ea2b) — Ubica la migración de Flyway en `src/main/resources/db/migration/`.
+  - [2b850ec](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2b850ec) — Publica el contrato `docs/api/openapi.yaml`.
+  - [7d2beb5](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/7d2beb5) — Publica la guía `docs/api/INTEGRACION.md`.
+- **Qué se hizo**: Publiqué la colección de Postman, el entorno de prueba, el PDF ficticio y el script para crear cuentas con los roles POSTULANTE y EVALUADOR. Documenté la demostración, corregí las rutas de las clases Java y de los recursos de Maven, y publiqué el contrato OpenAPI y la guía de integración para el equipo.
+- **Problema encontrado**: El directorio que copiaban los Dockerfiles de B1 faltaba en la revisión inicial. Tras reubicar las clases, Maven compilaba, pero la configuración y la migración seguían fuera de `src/main/resources/` y quedaban excluidas de los JAR. El README de la API también enlazaba a una guía que todavía faltaba.
+- **Solución y comprobación**: Coloqué las clases bajo `src/main/java/` y moví la configuración y la migración a `src/main/resources/`. En un clon limpio se construyeron ambos Dockerfiles y se comprobó que sus JAR contienen `application.properties` y `V1__postulaciones.sql`. Se validó el contrato OpenAPI y se comprobó el enlace a la guía. En la verificación previa con un Compose temporal, Newman completó 12 solicitudes y aprobó 44 comprobaciones. La ejecución con el Compose publicado queda pendiente porque el clon aún no contiene el contexto de construcción del gateway.
+- **Tiempo dedicado**: 1 hora y 30 minutos registrados para el trabajo de Postman. Tiempo adicional de la corrección pendiente de registrar.
