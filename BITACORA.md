@@ -64,3 +64,17 @@
 - **Problema encontrado**: El directorio que copiaban los Dockerfiles de B1 faltaba en la revisión inicial. Tras reubicar las clases, Maven compilaba, pero la configuración y la migración seguían fuera de `src/main/resources/` y quedaban excluidas de los JAR. El README de la API también enlazaba a una guía que todavía faltaba.
 - **Solución y comprobación**: Coloqué las clases bajo `src/main/java/` y moví la configuración y la migración a `src/main/resources/`. En un clon limpio se construyeron ambos Dockerfiles y se comprobó que sus JAR contienen `application.properties` y `V1__postulaciones.sql`. Se validó el contrato OpenAPI y se comprobó el enlace a la guía. En la verificación previa con un Compose temporal, Newman completó 12 solicitudes y aprobó 44 comprobaciones. La ejecución con el Compose publicado queda pendiente porque el clon aún no contiene el contexto de construcción del gateway.
 - **Tiempo dedicado**: 1 hora y 30 minutos registrados para el trabajo de Postman. Tiempo adicional de la corrección pendiente de registrar.
+
+### 2026-12-09 · John Silva
+
+- Integrantes presentes: John Silva.
+- Commit(s):
+  - [f425fd3](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/f425fd3) — .gitignore para excluir el .env y .gitattributes para unificar los saltos de línea.
+  - [d630eb5](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/d630eb5) — docker-compose.yml con postulaciones, su base con volumen, Portainer y el SSDC, y el .env.example.
+  - [2dd44d3](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2dd44d3) — script del experimento B2 con los escenarios de base detenida y microservicio caído.
+  - [e125222](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/e125222) — identidad, convocatorias, notificaciones y gateway del SSDC de CHRS, con su origen documentado.
+- **Qué se hizo**: Armé el docker-compose.yml con la base de postulaciones y su volumen, la red, los healthchecks, el arranque condicionado y Portainer. Levanté el sistema completo y comprobé que todos los contenedores quedaron saludables. Incorporé el código de identidad, convocatorias, notificaciones y gateway del SSDC de CHRS y dejé su origen en src/ORIGEN-SSDC.md. Escribí el script de B2 y medí los dos escenarios con 5 repeticiones cada uno: con la base detenida la API respondió 503 en todas y los datos persistieron; al terminar el proceso del microservicio desde dentro del contenedor, Docker lo reinició solo en unos 5 segundos.
+- **Problema encontrado**: Compose no podía construir las imágenes usando el repositorio de CHRS como contexto remoto, por lo que copié el código a src/. Después, `docker kill` no activó el reinicio automático (0 de 5 veces), por lo que provoqué la caída con `docker exec` y conservé esa prueba como hallazgo. El POST por el gateway devolvía 422 porque faltaba SPRING_SERVLET_MULTIPART_ENABLED=false, que describe INTEGRACION.md.
+- **Solución y comprobación**: Con el ajuste del gateway, el POST por el gateway ya llega bien (409 al repetir una postulación existente). El ajuste del Compose y los CSV de B2 los subiré en los próximos días.
+- **Herramientas**: Utilicé Claude (IA) como herramienta de apoyo puntual para resolver algunas dudas sobre la configuración de Docker Compose y el script de B2. La implementación, las pruebas y la toma de resultados las realicé personalmente.
+- **Tiempo dedicado**: unas 3 horas.
