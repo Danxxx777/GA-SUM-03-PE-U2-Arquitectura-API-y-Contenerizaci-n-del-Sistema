@@ -19,7 +19,7 @@ services:
       DB_PASSWORD: ${DB_POSTULACIONES_PASSWORD:?falta DB_POSTULACIONES_PASSWORD en .env}
       IDENTIDAD_URL: http://identidad:8001
       CONVOCATORIAS_URL: http://convocatorias:8002
-      ARCHIVOS_URL: http://localhost:8000
+      ARCHIVOS_URL: http://localhost:8004   # base de las descargas del PDF en la prueba local (ver docs/api/INTEGRACION.md)
       ARCHIVOS_SECRETO: ${ARCHIVOS_SECRETO:?falta ARCHIVOS_SECRETO en .env}
     ports:
       - "127.0.0.1:8004:8004"   # para consultar /health desde este equipo; el acceso normal es por el gateway
@@ -75,6 +75,8 @@ services:
       CONVOCATORIAS_URL: http://convocatorias:8002
       NOTIFICACIONES_URL: http://notificaciones:8003
       POSTULACIONES_URL: http://postulaciones:8004
+      # Para que el gateway reenvie el formulario multipart (POST de postulaciones) como bytes; ver docs/api/INTEGRACION.md
+      SPRING_SERVLET_MULTIPART_ENABLED: "false"
     ports:
       - "8000:8000"
     networks: [pe-red]
