@@ -1,6 +1,5 @@
 # preparar-b2.ps1 - Deja listo el sistema para el experimento B2 (se ejecuta UNA vez).
 # 1) Publica la convocatoria con la cuenta administradora (credenciales leidas del .env, no se imprimen).
-# (El POST va directo al microservicio porque el gateway reenvia mal el multipart; ver README.)
 # 2) Inicia sesion con la cuenta POSTULANTE de prueba y crea UNA postulacion.
 # 3) Guarda el id de esa postulacion en postulacion-id.txt para que b2.ps1 la consulte.
 #
@@ -9,7 +8,6 @@
 #   $env:B2_CLAVE   = "<clave de ese usuario>"
 param(
     [string]$Gateway = "http://localhost:8000",
-    [string]$Directo = "http://localhost:8004",
     [int]$Convocatoria = 1
 )
 $ErrorActionPreference = "Stop"
@@ -44,7 +42,7 @@ $post = Invoke-RestMethod -Method Post -Uri "$Gateway/api/v1/auth/login" -Conten
 Write-Host "Login postulante: OK"
 
 $tmp = [IO.Path]::GetTempFileName()
-$codigo = & curl.exe -s -o $tmp -w "%{http_code}" -X POST "$Directo/api/v1/postulaciones" `
+$codigo = & curl.exe -s -o $tmp -w "%{http_code}" -X POST "$Gateway/api/v1/postulaciones" `
     -H "Authorization: Bearer $($post.accessToken)" `
     -F "convocatoriaId=$Convocatoria" `
     -F "nombreCompleto=Persona de Prueba B2" `

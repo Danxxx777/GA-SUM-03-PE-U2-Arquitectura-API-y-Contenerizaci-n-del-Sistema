@@ -4,7 +4,7 @@ Experimento sobre el stack de `docker-compose.yml`: dos escenarios de fallo, cin
 
 | Escenario | Fallo provocado | Que se registra |
 |---|---|---|
-| 1 | `docker stop pe-db-postulaciones` | Respuesta de `GET /health` y de `GET`/`POST /api/v1/postulaciones` con la base caida; segundos hasta que `/health` vuelve a 200 al arrancar la base; si el registro creado antes sigue ahi |
+| 1 | `docker stop pe-db-postulaciones` | Respuesta de `GET /health`, del `GET` por el gateway, del `GET` directo al microservicio y del `POST` con la base caida; segundos hasta que `/health` vuelve a 200 al arrancar la base; si el registro creado antes sigue ahi |
 | 2 | Se termina el proceso principal del contenedor desde dentro (`docker exec pe-postulaciones sh -c "kill 1"`) | Segundos hasta `running`, hasta `/health` 200, hasta `healthy` de Docker y hasta que el gateway vuelve a responder; reinicios antes y despues; si el registro sigue ahi |
 
 El escenario 2 usa un fallo desde dentro del contenedor y no `docker stop` ni `docker kill`: la documentacion de Docker indica que un contenedor detenido a mano no se reinicia, y en la prueba inicial de este equipo `docker kill` se comporto asi (ver hallazgo mas abajo).
@@ -23,25 +23,22 @@ El escenario 2 usa un fallo desde dentro del contenedor y no `docker stop` ni `d
    .\b2.ps1 -Escenario ms
    .\b2.ps1 -Escenario ms -Fallo kill   # control opcional con docker kill
    ```
-4. Resultados: `b2-escenario1-db-detenida.csv` y `b2-escenario2-kill-microservicio.csv`. No se editan a mano.
-5. Sumas de verificacion de los CSV originales:
+4. Resultados: los CSV se escriben en `data/` (`b2-escenario1-db-detenida.csv`, `b2-escenario2-proceso-terminado.csv` y, si se hace el control, `b2-escenario2-docker-kill.csv`). No se editan a mano.
+5. Sumas de verificacion: se anaden al final de `data/SHA256SUMS` (el archivo es de todo el equipo; no se reemplaza). Desde `data/`:
    ```
-   Get-FileHash -Algorithm SHA256 b2-*.csv | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS -Encoding ASCII
+   Get-FileHash -Algorithm SHA256 b2-*.csv | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Add-Content SHA256SUMS -Encoding ASCII
    ```
+   Las capturas de B2 estan en `evidencias/B2/`.
 
 Las claves van solo en variables de entorno de la terminal; ningun archivo del repositorio las contiene.
 
-## Hallazgo: el gateway pierde los campos del formulario multipart
+## Configuracion necesaria en el gateway
 
-Con la misma peticion `POST /api/v1/postulaciones` (formulario multipart con `curl.exe`):
-
-| Destino | Resultado |
-|---|---|
-| Directo al microservicio (`:8004`) | 201, postulacion creada |
-| Por el gateway (`:8000`), con y sin `-H "Expect:"` | 422, `convocatoriaId` llega vacio |
-| `GET /api/v1/postulaciones/1` por el gateway | 200 |
-
-Por eso en B2 el POST se envia directo al microservicio y el GET por el gateway. No se investigo la causa dentro del gateway (codigo reutilizado de CHRS); queda como hallazgo para el equipo.
+El POST de postulaciones es un formulario multipart. Segun `docs/api/INTEGRACION.md`, el gateway debe tener
+`SPRING_SERVLET_MULTIPART_ENABLED=false` para reenviarlo como bytes. Sin esa variable, el POST por el gateway
+devolvia 422 (`convocatoriaId` vacio) aunque directo al microservicio daba 201. Esa variable ya esta en `docker-compose.yml`.
+Los CSV `b2-escenario1-intento1-persistencia-por-gateway.csv` y `b2-escenario1-intento2-post-directo.csv` se tomaron
+con el POST directo al microservicio por ese motivo; `b2-escenario1-db-detenida.csv` es el escenario 1 repetido despues con el POST por el gateway.
 
 ## Hallazgo: `docker kill` no activo la politica de reinicio
 

@@ -20,6 +20,9 @@ param(
     [int]$Convocatoria = 1
 )
 $ErrorActionPreference = "Stop"
+# Los CSV originales van a data/ (carpeta del equipo); el script y su README quedan en experimentos/B2
+$dirDatos = Join-Path $PSScriptRoot "..\..\data"
+if (-not (Test-Path $dirDatos)) { New-Item -ItemType Directory -Path $dirDatos | Out-Null }
 $contMs = "pe-postulaciones"
 $contDb = "pe-db-postulaciones"
 $pdf = Resolve-Path (Join-Path $PSScriptRoot "..\..\docs\api\hoja-de-vida-demo.pdf")
@@ -81,7 +84,7 @@ function Esperar-Gateway($sw, [string]$token) {
 
 # ------------------------- Escenario 1: se detiene la base de datos -------------------------
 function Escenario-Db {
-    $csv = Join-Path $PSScriptRoot "b2-escenario1-db-detenida.csv"
+    $csv = Join-Path $dirDatos "b2-escenario1-db-detenida.csv"
     if (Test-Path $csv) { Remove-Item $csv }
     for ($i = 1; $i -le $Repeticiones; $i++) {
         Write-Host "== Escenario 1 - repeticion $i de $Repeticiones =="
@@ -92,8 +95,8 @@ function Escenario-Db {
         Start-Sleep -Seconds 3                      # espera fija tras detener, igual en las 5 repeticiones
         $health = Invocar "GET" "$Directo/health" $null $null 40
         $get    = Invocar "GET" "$Gateway/api/v1/postulaciones/$postulacionId" $token $null 40
-        # El POST va directo al microservicio: el gateway reenvia mal el multipart (ver README, hallazgo)
-        $postR  = Invocar "POST" "$Directo/api/v1/postulaciones" $token @(
+                $getD   = Invocar "GET" "$Directo/api/v1/postulaciones/$postulacionId" $token $null 40   # GET directo al microservicio, sin gateway
+        $postR  = Invocar "POST" "$Gateway/api/v1/postulaciones" $token @(
                     "-F","convocatoriaId=$Convocatoria","-F","nombreCompleto=Persona de Prueba B2",
                     "-F","correoContacto=prueba-b2@example.com","-F","tituloCuartoNivel=Magister en Software",
                     "-F","aniosExperienciaDocente=4","-F","archivo=@$pdf;type=application/pdf") 40
@@ -116,6 +119,7 @@ function Escenario-Db {
             health_antes_http = $antes.Codigo
             health_db_caida_http = $health.Codigo; health_db_caida_ms = $health.Ms; health_db_caida_cuerpo = $health.Cuerpo
             get_db_caida_http = $get.Codigo; get_db_caida_ms = $get.Ms; get_db_caida_cuerpo = $get.Cuerpo
+            get_directo_db_caida_http = $getD.Codigo; get_directo_db_caida_ms = $getD.Ms; get_directo_db_caida_cuerpo = $getD.Cuerpo
             post_db_caida_http = $postR.Codigo; post_db_caida_ms = $postR.Ms; post_db_caida_cuerpo = $postR.Cuerpo
             docker_ms_estado_salud_reinicios = $dockerSalud
             segundos_hasta_health_200 = $recuperacion
@@ -134,7 +138,7 @@ function Escenario-Db {
 #                  (ver README), por eso queda solo como control; con limite de 60 s y arranque manual al final.
 function Escenario-Ms {
     $nombreCsv = if ($Fallo -eq "kill") { "b2-escenario2-docker-kill.csv" } else { "b2-escenario2-proceso-terminado.csv" }
-    $csv = Join-Path $PSScriptRoot $nombreCsv
+    $csv = Join-Path $dirDatos $nombreCsv
     if (Test-Path $csv) { Remove-Item $csv }
     $limite = if ($Fallo -eq "kill") { 60 } else { 180 }
     for ($i = 1; $i -le $Repeticiones; $i++) {
