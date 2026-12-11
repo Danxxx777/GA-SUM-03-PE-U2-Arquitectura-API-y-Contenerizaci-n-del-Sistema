@@ -78,3 +78,14 @@
 - **Solución y comprobación**: Con el ajuste del gateway, el POST por el gateway ya llega bien (409 al repetir una postulación existente). El ajuste del Compose y los CSV de B2 los subiré en los próximos días.
 - **Herramientas**: Utilicé Claude (IA) como herramienta de apoyo puntual para resolver algunas dudas sobre la configuración de Docker Compose y el script de B2. La implementación, las pruebas y la toma de resultados las realicé personalmente.
 - **Tiempo dedicado**: unas 3 horas.
+
+### 2026-12-10 · John Silva
+
+- Integrantes presentes: John Silva.
+- Commit(s):
+  - [1992efc](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/1992efc) — gateway configurado para reenviar el multipart y ARCHIVOS_URL apuntando al puerto 8004, según INTEGRACION.md.
+  - [7840ae9](https://github.com/Danxxx677/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/7840ae9) — scripts de B2 ajustados: el POST pasa por el gateway, se registra el GET directo y los CSV se escriben en data.
+- **Qué se hizo**: Revisé la guía INTEGRACION.md que Diego publicó y apliqué en el Compose lo que pedía para el gateway. Repetí el escenario de la base detenida con el POST por el gateway y un GET directo al microservicio, para separar si el dato persistía de si el gateway lo dejaba pasar. Guardé las capturas de la ejecución en evidencias/B2 y los CSV en data, con sus sumas SHA-256. Escribí el script de análisis de B2 y redacté mi sección del informe con el método, los resultados y los límites. Preparé también el diagrama de la arquitectura desplegada con contenedores, red y volúmenes. Estos últimos archivos los tengo en mi equipo y los subiré en commits aparte.
+- **Problema encontrado**: En las primeras corridas del escenario de la base detenida, el dato parecía no persistir. La causa fue que lo consultaba a través del gateway, cuyo circuito se abre cuando el microservicio falla, y no un fallo de los datos. Además, el hallazgo de `docker kill` (0 de 5 reinicios) tuvo que repetirse con 5 repeticiones de control para confirmarlo.
+- **Solución y comprobación**: Pasé la comprobación de persistencia a un GET directo al puerto 8004 y añadí el tiempo en que el gateway vuelve a responder. Conservé las corridas anteriores como archivos aparte, sin editarlas. Comprobé que las sumas de data/SHA256SUMS coinciden con los CSV y que el análisis genera la misma tabla al ejecutarlo de nuevo.
+- **Herramientas**: Usé Claude (Anthropic, Sonnet 5.5) para redactar el borrador del docker-compose.yml, el .env.example, los scripts de B2 y el script de análisis, y para guiarme en el diagnóstico de los fallos. Yo ejecuté cada comando, comprobé los resultados en mi equipo y las mediciones son reales. Los párrafos del informe los escribí yo.
