@@ -4,7 +4,11 @@ Comparamos dos imágenes de \texttt{ms-postulaciones} a partir de la revisión \
 
 La comparación se hizo en Windows 11 Pro con un Intel Core i7-1255U, 11,68 GB de RAM visibles para Windows y Docker Desktop 4.102.0 con Hyper-V. Hicimos tres repeticiones por variante y alternamos el orden de ejecución. Descargamos las bases antes de cronometrar. Medimos el tiempo de construcción con el cronómetro de PowerShell y el tamaño en bytes con \texttt{docker image inspect}. Para la reconstrucción cambiamos un comentario de Java y verificamos que Docker reutilizara la capa de dependencias y ejecutara otra vez el empaquetado. Para el arranque usamos las dependencias ya saludables y medimos desde el inicio del contenedor hasta el final de la primera sonda exitosa registrada por Docker.
 
-\IfFileExists{figuras/b1-resultados.tex}{\input{figuras/b1-resultados}}{\input{docs/figuras/b1-resultados}}
+\IfFileExists{figuras/b1-resultados.tex}{\input{figuras/b1-resultados}}{%
+  \IfFileExists{../../figuras/b1-resultados.tex}{\input{../../figuras/b1-resultados}}{\input{docs/figuras/b1-resultados}}}
+
+\noindent\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/blob/089b34c/data/b1.csv}{Mediciones de B1 en CSV} y
+\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/tree/089b34c/evidencias/B1}{capturas de ejecución}.
 
 La imagen multietapa promedió 363,46 MB frente a 905,93 MB de la imagen de una etapa, una reducción del 59,9\,\%. Sin caché, los tiempos medios fueron 28,28 s para la multietapa y 40,83 s para una etapa. Con caché bajaron a 11,74 s y 15,87 s, respectivamente. La reducción de espacio respalda usar la multietapa para desplegar postulaciones.
 
