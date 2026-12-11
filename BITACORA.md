@@ -89,3 +89,19 @@
 - **Problema encontrado**: En las primeras corridas del escenario de la base detenida, el dato parecía no persistir. La causa fue que lo consultaba a través del gateway, cuyo circuito se abre cuando el microservicio falla, y no un fallo de los datos. Además, el hallazgo de `docker kill` (0 de 5 reinicios) tuvo que repetirse con 5 repeticiones de control para confirmarlo.
 - **Solución y comprobación**: Pasé la comprobación de persistencia a un GET directo al puerto 8004 y añadí el tiempo en que el gateway vuelve a responder. Conservé las corridas anteriores como archivos aparte, sin editarlas. Comprobé que las sumas de data/SHA256SUMS coinciden con los CSV y que el análisis genera la misma tabla al ejecutarlo de nuevo.
 - **Herramientas**: Usé Claude (Anthropic, Sonnet 5.5) para redactar el borrador del docker-compose.yml, el .env.example, los scripts de B2 y el script de análisis, y para guiarme en el diagnóstico de los fallos. Yo ejecuté cada comando, comprobé los resultados en mi equipo y las mediciones son reales. Los párrafos del informe los escribí yo.
+
+### 2026-12-10 · Diego Giraldo
+
+- Integrantes presentes: Diego Giraldo.
+- Commit(s):
+  - [05151ca](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/05151ca) — Publica la sección de aportes, con los commits y la declaración de IA debajo de cada integrante.
+  - [0557b44](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/0557b44) — Publica la carátula con los nombres completos del equipo.
+  - [756c822](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/756c822) — Publica la sección técnica de la API.
+  - [e9aee53](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/e9aee53) — Publica el archivo principal del bloque.
+  - [00dbc0c](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/00dbc0c) — Publica las referencias bibliográficas.
+  - [6397932](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/6397932) — Publica el README del bloque con los pasos de compilación.
+  - [dcd0a16](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/dcd0a16) — Publica la guía general del proyecto.
+- **Qué se hizo**: Documenté la correspondencia entre el contrato OpenAPI y la implementación de postulaciones, la validación JWT y las pruebas con Postman. Publiqué la carátula y organicé la sección de aportes para que cada integrante tenga sus commits y su declaración de uso de IA en el mismo apartado.
+- **Problema encontrado**: El archivo principal se publicó como `bloque-1` y la bibliografía como `bloque-1-fuentes.tex`, aunque el README indica `bloque-1.tex` y `bloque-1-fuentes.bib`. La guía general quedó en `docs/README.md` con enlaces relativos a la raíz del repositorio.
+- **Solución y comprobación**: La versión local compiló con pdfLaTeX usando la bibliografía generada previamente. En `main` quedó pendiente corregir los dos nombres y mover la guía general a la raíz o ajustar sus enlaces relativos.
+- **Tiempo dedicado**: 1 hora y 30 minutos.
