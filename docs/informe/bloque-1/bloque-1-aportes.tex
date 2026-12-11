@@ -1,0 +1,81 @@
+\section{Aportes del equipo}
+\begin{table}[!ht]
+  \centering
+  \small
+  \caption{Responsabilidades del equipo}
+  \begin{tabular}{@{}p{0.44\linewidth}p{0.47\linewidth}@{}}
+    \hline
+    Integrante & Responsabilidad \\
+    \hline
+    CORONEL GOMEZ KHRIZ ALEXANDER & Balanceo, escalado y B3. \\
+    GIRALDO CAGUA DIEGO JOSE & API de postulaciones, JWT y Postman. \\
+    LOOR MENDOZA BYRON DANIEL & Dockerfiles y B1. \\
+    SILVA TRIVIÑO JOHN JAIRO & Compose, persistencia y B2. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Coronel Gomez Khriz Alexander}
+Responsable del balanceo, el escalado y el experimento B3.
+
+\noindent\textbf{Commits.} Pendientes de incorporar tras confirmar los enlaces.
+
+\noindent\textbf{Declaración de IA.} Pendiente de confirmación por el integrante.
+
+\subsection{Giraldo Cagua Diego Jose}
+Implementación del servicio de postulaciones, validación JWT, documentación
+OpenAPI, pruebas con Postman e integración con Maven y Docker.
+
+\noindent\textbf{Commits y aportes.}
+
+\begin{itemize}
+  \item \textbf{Java y API REST.} Configuración de Maven para Java 25 y empaquetado de \texttt{app.jar}. Implementación de la creación con PDF, la consulta por identificador y el cambio de estado. Validación de JWT RS256, permisos por rol y propiedad del registro. Respuestas Problem Details, persistencia en PostgreSQL, historial de estados, enlaces temporales al PDF y sonda \texttt{/health}
+  (\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/181188b}{\texttt{181188b}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/edc5549}{\texttt{edc5549}}).
+  \item \textbf{Contrato y demostración.} Incorporación del OpenAPI de referencia, adaptación de la colección Postman, entorno sin credenciales publicadas, script de cuentas de demostración, PDF ficticio y guía para repetir el flujo
+  (\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2b850ec}{\texttt{2b850ec}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/4d6fe62}{\texttt{4d6fe62}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/866001b}{\texttt{866001b}}).
+  \item \textbf{Integración Maven y Docker.} Reubicación de las clases, la configuración y la migración Flyway. Publicación de la guía con el puerto, la sonda, las variables de entorno y los requisitos del gateway y de las réplicas
+  (\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2ca1677}{\texttt{2ca1677}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/79c0e17}{\texttt{79c0e17}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/bb55cf8}{\texttt{bb55cf8}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/840ea2b}{\texttt{840ea2b}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/7d2beb5}{\texttt{7d2beb5}}).
+  \item \textbf{Comprobaciones y bitácora.} En un entorno temporal de Docker, Newman ejecutó 12 solicitudes y aprobó 44 comprobaciones. En un clon limpio de la revisión \texttt{7d2beb5}, las dos imágenes de B1 se construyeron y sus JAR incluyeron la configuración y la migración. La bitácora registra el problema de rutas y su corrección
+  (\href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/54bbdff}{\texttt{54bbdff}},
+  \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/533179a}{\texttt{533179a}}).
+  \item \textbf{Informe y documentación del repositorio.} Preparación de la carátula, la sección de correspondencia entre contrato e implementación, la tabla de aportes, las referencias y los README de ejecución y compilación.
+\end{itemize}
+
+\noindent\textbf{Declaración de IA.} Se usó OpenAI Codex para generar borradores de código y documentación. Yo incorporé los cambios a GitHub,
+corregí las rutas de Maven y registré el trabajo en la bitácora.
+
+\subsection{Loor Mendoza Byron Daniel}
+Preparación de las imágenes de una etapa y multietapa, procedimiento y
+resultados del experimento B1.
+
+\noindent\textbf{Commits.}
+\begin{itemize}
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/b10d9d6}{\texttt{b10d9d6}} — Alinea el plan de B1 con postulaciones y mueve el archivo de exclusiones.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/3367874}{\texttt{3367874}} — Agrega ambos Dockerfiles y actualiza el plan y la bitácora.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/089b34c}{\texttt{089b34c}} — Publica el procedimiento y los resultados de B1.
+\end{itemize}
+
+\noindent\textbf{Declaración de IA.} Pendiente de confirmación por el integrante.
+
+\subsection{Silva Triviño John Jairo}
+Integración del SSDC mediante Compose y preparación de los escenarios,
+scripts y análisis del experimento B2.
+
+\noindent\textbf{Commits.}
+\begin{itemize}
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/d630eb5}{\texttt{d630eb5}} — Agrega Compose, la base con volumen, Portainer y el ejemplo de entorno.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/e125222}{\texttt{e125222}} — Incorpora los servicios del SSDC y documenta su origen.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/1992efc}{\texttt{1992efc}} — Ajusta el gateway y la URL pública de los archivos.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/2dd44d3}{\texttt{2dd44d3}} — Agrega los escenarios de fallo de B2.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/7840ae9}{\texttt{7840ae9}} — Ajusta las rutas de prueba y la salida de los CSV.
+  \item \href{https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/a147144}{\texttt{a147144}} — Agrega el análisis y las figuras de B2.
+\end{itemize}
+
+\noindent\textbf{Declaración de IA.} Pendiente de confirmación por el integrante.
