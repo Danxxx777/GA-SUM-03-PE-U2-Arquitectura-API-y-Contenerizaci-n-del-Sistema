@@ -1,0 +1,13 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[hidelinks]{hyperref}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{bloque-1-fuentes.bib}
+
+\begin{document}
+\input{bloque-1-caratula}
+\input{bloque-1-api}
+\input{bloque-1-aportes}
+\printbibliography
+\end{document}
