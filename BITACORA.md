@@ -101,7 +101,9 @@
   - [00dbc0c](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/00dbc0c) — Publica las referencias bibliográficas.
   - [6397932](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/6397932) — Publica el README del bloque con los pasos de compilación.
   - [dcd0a16](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/dcd0a16) — Publica la guía general del proyecto.
+  - [647b115](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/647b115) — Renombra el archivo principal a `bloque-1.tex`.
+  - [549d35e](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/549d35e) — Renombra la bibliografía a `bloque-1-fuentes.bib`.
 - **Qué se hizo**: Documenté la correspondencia entre el contrato OpenAPI y la implementación de postulaciones, la validación JWT y las pruebas con Postman. Publiqué la carátula y organicé la sección de aportes para que cada integrante tenga sus commits y su declaración de uso de IA en el mismo apartado.
 - **Problema encontrado**: El archivo principal se publicó como `bloque-1` y la bibliografía como `bloque-1-fuentes.tex`, aunque el README indica `bloque-1.tex` y `bloque-1-fuentes.bib`. La guía general quedó en `docs/README.md` con enlaces relativos a la raíz del repositorio.
-- **Solución y comprobación**: La versión local compiló con pdfLaTeX usando la bibliografía generada previamente. En `main` quedó pendiente corregir los dos nombres y mover la guía general a la raíz o ajustar sus enlaces relativos.
+- **Solución y comprobación**: Corregí los nombres del archivo principal y de la bibliografía en `main`. En un clon limpio, pdfLaTeX generó el PDF del bloque 1 de 5 páginas sin citas indefinidas, usando la bibliografía generada previamente. Quedó pendiente ejecutar Biber desde cero y mover la guía general a la raíz o ajustar sus enlaces relativos.
 - **Tiempo dedicado**: 1 hora y 30 minutos.
