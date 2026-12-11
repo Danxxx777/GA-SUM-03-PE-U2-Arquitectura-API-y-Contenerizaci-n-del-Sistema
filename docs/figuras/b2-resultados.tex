@@ -1,0 +1,44 @@
+\begin{center}
+\small
+\begin{tabular}{|r|r|r|r|r|l|r|r|l|}
+\hline
+R & \texttt{/health} & GET gw & GET dir. & POST & Circuito & $t_{health}$ (s) & $t_{gw}$ (s) & Datos \\ \hline
+1 & 503 & 503 & 503 & 503 & cerrado & 3,6 & 3,9 & si \\ \hline
+2 & 503 & 503 & 503 & 503 & abierto & 0,4 & 13,4 & si \\ \hline
+3 & 503 & 503 & 503 & 503 & cerrado & 5,1 & 5,3 & si \\ \hline
+4 & 503 & 503 & 503 & 503 & abierto & 0,4 & 13,5 & si \\ \hline
+5 & 503 & 503 & 503 & 503 & cerrado & 4,9 & 5,1 & si \\ \hline
+\end{tabular}
+\par\smallskip Tabla B2-1. Escenario 1, base de datos detenida. Los códigos son HTTP. Circuito: estado que indica el mensaje del GET por el gateway. $t_{health}$: segundos desde \texttt{docker start} hasta que \texttt{/health} vuelve a 200. $t_{gw}$: segundos hasta que el GET por el gateway vuelve a 200.
+\end{center}
+\begin{center}
+\small
+\begin{tabular}{|r|r|r|r|r|r|l|}
+\hline
+R & Running (s) & \texttt{/health} 200 (s) & Healthy (s) & GET gw 200 (s) & Reinicios & Datos \\ \hline
+1 & 1,1 & 5,0 & 5,7 & 6,0 & 2$\to$3 & si \\ \hline
+2 & 0,9 & 5,4 & 6,1 & 6,5 & 3$\to$4 & si \\ \hline
+3 & 1,1 & 4,3 & 6,1 & 6,5 & 4$\to$5 & si \\ \hline
+4 & 1,2 & 5,0 & 6,4 & 6,7 & 5$\to$6 & si \\ \hline
+5 & 1,1 & 5,0 & 6,2 & 6,6 & 6$\to$7 & si \\ \hline
+\end{tabular}
+\par\smallskip Tabla B2-2. Escenario 2, fin del proceso principal desde dentro del contenedor (\texttt{docker exec ... kill 1}). Tiempos desde la orden de fallo.
+\end{center}
+\begin{center}\small
+\textbf{Control con \texttt{docker kill}:} reinicio automático en 0 de 5 repeticiones (límite de 60 s); los datos persistieron en 5 de 5.
+\end{center}
+\begin{center}\small
+\textbf{Figura B2. Media de cinco repeticiones y rango}
+\end{center}
+\noindent Cada panel va desde cero hasta la mayor media de ese panel.\par
+\smallskip
+\textbf{Escenario 1 (s desde el arranque de la base)}\par
+\noindent\makebox[42mm][l]{\texttt{/health} 200}\rule{13.28mm}{1.5mm}\enspace 2,9 (rango 0,4 a 5,1)\par
+\noindent\makebox[42mm][l]{GET por gateway 200}\rule{38.00mm}{1.5mm}\enspace 8,2 (rango 3,9 a 13,5)\par
+\smallskip
+\textbf{Escenario 2 (s desde el fallo del proceso)}\par
+\noindent\makebox[42mm][l]{Contenedor running}\rule{6.35mm}{1.5mm}\enspace 1,1 (rango 0,9 a 1,2)\par
+\noindent\makebox[42mm][l]{\texttt{/health} 200}\rule{29.06mm}{1.5mm}\enspace 4,9 (rango 4,3 a 5,4)\par
+\noindent\makebox[42mm][l]{Docker healthy}\rule{35.88mm}{1.5mm}\enspace 6,1 (rango 5,7 a 6,4)\par
+\noindent\makebox[42mm][l]{GET por gateway 200}\rule{38.00mm}{1.5mm}\enspace 6,5 (rango 6,0 a 6,7)\par
+\smallskip
