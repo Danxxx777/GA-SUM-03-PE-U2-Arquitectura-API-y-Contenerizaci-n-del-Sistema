@@ -1,0 +1,47 @@
+\section{Implementación del microservicio de postulaciones}
+La API toma como referencia el contrato FORM-TL-03 de John Silva
+\cite{ssdc-form-tl-03-postulaciones}. La tabla~\ref{tab:contrato-postulaciones}
+muestra las tres operaciones implementadas bajo la ruta
+\texttt{/api/v1/postulaciones}.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Correspondencia entre el contrato y el servicio}
+  \label{tab:contrato-postulaciones}
+  \begin{tabular}{@{}p{0.23\linewidth}p{0.33\linewidth}p{0.35\linewidth}@{}}
+    \hline
+    Operación & Solicitud & Resultado \\
+    \hline
+    Crear & \texttt{POST} en la ruta base, formulario multipart y PDF, rol
+    \texttt{POSTULANTE}. & \texttt{201}, objeto \texttt{Postulacion}, estado
+    \texttt{recibida} y cabecera \texttt{Location}. \\
+    Consultar & \texttt{GET /\{id\}}, JWT válido. El postulante
+    solo puede consultar sus registros. & \texttt{200}, objeto
+    \texttt{Postulacion} con enlace temporal al PDF. \\
+    Cambiar estado & \texttt{PUT /\{id\}/estado}, rol
+    \texttt{EVALUADOR} y JSON con estado y motivo opcional. &
+    \texttt{200}, objeto actualizado. Un salto o retroceso devuelve \texttt{409}. \\
+    \hline
+  \end{tabular}
+\end{table}
+
+El servicio verifica la firma RS256 con la clave pública de identidad y comprueba
+el emisor, el vencimiento, el sujeto y el rol. La API devuelve \texttt{401} si
+falta un JWT válido y \texttt{403} cuando la cuenta autenticada carece de acceso.
+Los errores siguen el formato Problem Details \cite{rfc9457}. El código
+\texttt{422} incluye el detalle de los campos inválidos.
+
+Antes de crear una postulación, el servicio comprueba que la convocatoria esté
+publicada mediante una consulta HTTP a convocatorias. PostgreSQL impide registrar
+dos postulaciones del mismo usuario en la misma convocatoria. El servicio bloquea
+la fila al cambiar el estado y guarda el cambio y su historial en una sola
+transacción. El PDF se guarda en la misma base y la respuesta incluye una URL
+firmada con vencimiento de una hora. La URL usa el mismo secreto entre réplicas.
+La sonda \texttt{/health} comprueba la conexión a PostgreSQL.
+
+Postman inicia sesión como \texttt{POSTULANTE} y como \texttt{EVALUADOR}.
+La colección guarda el identificador devuelto por la creación y lo usa
+para consultar y cambiar el estado. Las pruebas comprueban el estado HTTP, el
+esquema de respuesta y la cabecera \texttt{Location}. También cubren el rechazo
+sin JWT, un rol sin acceso, un salto de estado, un duplicado y la descarga del PDF.
