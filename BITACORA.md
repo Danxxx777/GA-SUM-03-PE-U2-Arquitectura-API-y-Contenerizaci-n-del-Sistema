@@ -76,7 +76,7 @@
 - **Qué se hizo**: Armé el docker-compose.yml con la base de postulaciones y su volumen, la red, los healthchecks, el arranque condicionado y Portainer. Levanté el sistema completo y comprobé que todos los contenedores quedaron saludables. Incorporé el código de identidad, convocatorias, notificaciones y gateway del SSDC de CHRS y dejé su origen en src/ORIGEN-SSDC.md. Escribí el script de B2 y medí los dos escenarios con 5 repeticiones cada uno: con la base detenida la API respondió 503 en todas y los datos persistieron; al terminar el proceso del microservicio desde dentro del contenedor, Docker lo reinició solo en unos 5 segundos.
 - **Problema encontrado**: Compose no podía construir las imágenes usando el repositorio de CHRS como contexto remoto, por lo que copié el código a src/. Después, `docker kill` no activó el reinicio automático (0 de 5 veces), por lo que provoqué la caída con `docker exec` y conservé esa prueba como hallazgo. El POST por el gateway devolvía 422 porque faltaba SPRING_SERVLET_MULTIPART_ENABLED=false, que describe INTEGRACION.md.
 - **Solución y comprobación**: Con el ajuste del gateway, el POST por el gateway ya llega bien (409 al repetir una postulación existente). El ajuste del Compose y los CSV de B2 los subiré en los próximos días.
-- **Herramientas**: Utilicé Claude (IA) como herramienta de apoyo puntual para resolver algunas dudas sobre la configuración de Docker Compose y el script de B2. La implementación, las pruebas y la toma de resultados las realicé personalmente.
+- **Herramientas**: Usé Claude (Anthropic, Sonnet 5.5) para redactar el borrador del docker-compose.yml, el .env.example y los scripts de B2, y para guiarme en el diagnóstico de los fallos. Yo ejecuté cada comando, comprobé los resultados en mi equipo y las mediciones son reales.
 - **Tiempo dedicado**: unas 3 horas.
 
 ### 2026-12-10 · John Silva
@@ -107,3 +107,15 @@
 - **Problema encontrado**: El archivo principal se publicó como `bloque-1` y la bibliografía como `bloque-1-fuentes.tex`, aunque el README indica `bloque-1.tex` y `bloque-1-fuentes.bib`. La guía general quedó en `docs/README.md` con enlaces relativos a la raíz del repositorio.
 - **Solución y comprobación**: Corregí los nombres del archivo principal y de la bibliografía en `main`. En un clon limpio, pdfLaTeX generó el PDF del bloque 1 de 5 páginas sin citas indefinidas, usando la bibliografía generada previamente. Quedó pendiente ejecutar Biber desde cero y mover la guía general a la raíz o ajustar sus enlaces relativos.
 - **Tiempo dedicado**: 1 hora y 30 minutos.
+
+### 2026-12-11 · John Silva
+
+- Integrantes presentes: John Silva.
+- Commit(s):
+  - [a839a80](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/a839a80) — sección B2 del informe con el método, los resultados, los límites y la declaración de IA.
+  - [0215e7e](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/0215e7e) — diagrama de la arquitectura desplegada con contenedores, red y volúmenes.
+  - [951c8fb](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/951c8fb) — CSV originales de B2 con sus sumas SHA-256, las capturas y el ajuste de .gitattributes.
+- **Qué se hizo**: Corregí mi sección del informe para que compilara desde la carpeta del bloque 1 e incorporé la referencia de B2 que subió Byron. Generé el diagrama de contenedores, red y volúmenes y lo comparé con el docker-compose.yml. Preparé los seis CSV de B2 con sus sumas SHA-256 y las ocho capturas para subirlos. Completé mi declaración de IA en el informe y mi parte del README.
+- **Problema encontrado**: Al preparar los CSV para el commit, Git avisó de que cambiaría sus saltos de línea (CRLF a LF) por la regla `* text=auto eol=lf` de mi .gitattributes. Las sumas de SHA256SUMS corresponden a los archivos originales, así que en un clon limpio la verificación habría fallado en los seis archivos de B2.
+- **Solución y comprobación**: Añadí `*.csv -text` al .gitattributes para que Git guarde los CSV tal como están, sin editar ninguna medición. Comprobé que el contenido preparado de cada CSV tiene el hash de SHA256SUMS.
+- **Herramientas**: Usé Claude (Anthropic, Sonnet 5.5) como apoyo para revisar mi sección contra los CSV, ajustar las rutas del LaTeX y diagnosticar el problema de los saltos de línea. También me ayudó a revisar la redacción de mi parte del README y de la declaración. Yo ejecuté los comandos, comprobé los resultados y subí los commits.
