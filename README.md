@@ -32,3 +32,21 @@ El [procedimiento de B2](experimentos/B2/README.md) describe los dos escenarios:
 Consulta las [mediciones](data/) (`data/b2-*.csv`), su [SHA-256](data/SHA256SUMS) y las [capturas](evidencias/B2/). Para comprobar los datos, desde `data/` ejecuta `sha256sum -c SHA256SUMS` (o compara con `Get-FileHash -Algorithm SHA256`). Desde la raíz, `python analysis/b2.py` regenera la tabla y las barras que carga la [sección B2 del informe](docs/b2.tex).
 
 Hallazgo: con `docker kill` el contenedor no se reinició solo (0 de 5), pero al terminar su proceso principal desde dentro sí se recuperó en unos 5–6 s (5 de 5).
+
+## B3 - Balanceo y escalado de postulaciones
+
+El [procedimiento de B3](experimentos/B3/README.md) explica la configuración con Nginx, cómo ejecutar la campaña con 1 y 3 réplicas y cómo comprobar los destinos y los SHA-256. El script registra tres corridas por condición, con 500 solicitudes y 20 clientes simultáneos en cada una. Las mediciones de la campaña del equipo están pendientes.
+
+Desde la raíz, `python analysis/b3.py data/b3/<campana> --registrar-hashes` regenera la tabla y el gráfico de la [sección B3 del informe](docs/b3.tex) a partir de una campaña completa. Los CSV de B1 y B2 se conservan en [data](data/).
+
+## Compilar el informe
+
+Instalar pdfLaTeX, Biber y los paquetes LaTeX `babel` con español, `hyperref`, `tikz`, `biblatex` y `biblatex-ieee`. Compilar desde el directorio del [archivo principal](docs/informe/bloque-1/bloque-1.tex):
+
+```powershell
+cd docs/informe/bloque-1
+pdflatex bloque-1.tex
+biber bloque-1
+pdflatex bloque-1.tex
+pdflatex bloque-1.tex
+```

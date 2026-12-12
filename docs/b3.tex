@@ -1,0 +1,32 @@
+\subsection{B3: balanceo y escalado horizontal}
+
+\textbf{Objetivo e hipótesis.} Comparar el rendimiento de \texttt{ms-postulaciones}
+con una y tres réplicas detrás del mismo balanceador. La hipótesis previa es que
+tres réplicas aumentarán las solicitudes por segundo y reducirán el p95 con la misma
+carga, sin aumentar el porcentaje de errores.
+
+\textbf{Configuración.} El gateway valida el JWT y envía las solicitudes de postulaciones
+a Nginx. Nginx resuelve el nombre del servicio mediante el DNS de Docker y reparte las
+peticiones entre sus réplicas. Todas usan la misma imagen y base de datos. La configuración
+se aplica con un archivo complementario de Compose que permite variar el número de
+réplicas. El límite de solicitudes del gateway es igual en ambas condiciones.
+
+\textbf{Protocolo.} Se programan tres corridas alternadas por condición, cada una con
+500 GET autenticados para el mismo registro y 20 clientes simultáneos. Tras solicitar el
+número de réplicas, se comprueba que cada una atienda al menos una solicitud por el
+balanceador antes de iniciar la carga. El programa registra el entorno y los resultados
+HTTP, las latencias y las direcciones de destino en archivos de la campaña.
+
+\IfFileExists{../../figuras/b3-resultados.tex}{\input{../../figuras/b3-resultados}}{%
+  \IfFileExists{figuras/b3-resultados.tex}{\input{figuras/b3-resultados}}{%
+    \textbf{Estado de B3.} Las mediciones de carga aún están pendientes. La tabla y la
+    figura se generarán con los CSV originales de una campaña completa.\par}}
+
+\textbf{Discusión.} La disponibilidad de la capacidad adicional depende del tiempo de
+arranque y de cuándo el balanceador puede usar las nuevas instancias. Šarić et al.\
+estudian la disponibilidad tras el escalado en un entorno Kubernetes~\cite{saric2026microservices}.
+Aquí la medida empieza con la orden de Compose y termina al comprobar una respuesta
+exitosa de cada réplica esperada por la ruta de la prueba. Comparar ese intervalo y las
+métricas de carga con los datos propios permite evaluar la hipótesis. La base compartida,
+el gateway y la ejecución de todos los componentes en una sola máquina limitan el alcance
+de las conclusiones sobre capacidad y disponibilidad del PFC.
