@@ -108,6 +108,16 @@
 - **Solución y comprobación**: Corregí los nombres del archivo principal y de la bibliografía en `main`. En un clon limpio, pdfLaTeX generó el PDF del bloque 1 de 5 páginas sin citas indefinidas, usando la bibliografía generada previamente. Quedó pendiente ejecutar Biber desde cero y mover la guía general a la raíz o ajustar sus enlaces relativos.
 - **Tiempo dedicado**: 1 hora y 30 minutos.
 
+### 2026-12-11 · Diego Giraldo
+
+- Integrantes presentes: Diego Giraldo.
+- Commit(s):
+  - [ff60f72](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/ff60f721626374ae38c58b33886eff5dd1b5df86) — Agrega evidencia de las pruebas de Postman ejecutadas con Newman.
+- **Qué se hizo**: Levanté el entorno con Docker Compose y ejecuté la colección completa de Postman con Newman desde Windows PowerShell. Subí la captura con mi usuario, el nombre del equipo, la fecha, la hora y la revisión probada.
+- **Problema encontrado**: El lanzador inicial requería PowerShell 7, pero en mi equipo estaba disponible Windows PowerShell 5.1 y el comando `pwsh` no se reconocía.
+- **Solución y comprobación**: Usé el lanzador adaptado a PowerShell 5.1. Newman completó 12 solicitudes y aprobó 44 comprobaciones sin fallos, incluido el rechazo esperado de la solicitud sin JWT (`401`).
+- **Tiempo dedicado**: 30 minutos.
+
 ### 2026-12-11 · John Silva
 
 - Integrantes presentes: John Silva.
