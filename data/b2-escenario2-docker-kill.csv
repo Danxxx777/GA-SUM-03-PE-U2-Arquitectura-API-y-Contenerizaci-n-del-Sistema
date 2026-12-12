@@ -1,0 +1,6 @@
+﻿"repeticion","metodo_fallo","momento_fallo","health_antes_http","segundos_hasta_running","segundos_hasta_health_200","segundos_hasta_docker_healthy","reinicio_automatico","reinicios_antes","reinicios_despues","segundos_hasta_get_gateway_200","get_directo_tras_recuperar_http","dato_persiste"
+"1","kill","2026-12-09 21:26:20.586 -05:00","200","","","","no","7","7","","200","si"
+"2","kill","2026-12-09 21:27:46.124 -05:00","200","","","","no","0","0","","200","si"
+"3","kill","2026-12-09 21:29:11.684 -05:00","200","","","","no","0","0","","200","si"
+"4","kill","2026-12-09 21:30:37.190 -05:00","200","","","","no","0","0","","200","si"
+"5","kill","2026-12-09 21:32:03.274 -05:00","200","","","","no","0","0","","200","si"

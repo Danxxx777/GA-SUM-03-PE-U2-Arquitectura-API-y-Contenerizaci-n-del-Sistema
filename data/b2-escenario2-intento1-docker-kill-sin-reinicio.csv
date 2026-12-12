@@ -1,0 +1,3 @@
+﻿"repeticion","momento_kill","health_antes_http","segundos_hasta_running","segundos_hasta_health_200","segundos_hasta_docker_healthy","reinicios_antes","reinicios_despues","segundos_hasta_get_gateway_200","get_directo_tras_recuperar_http","dato_persiste"
+"1","2026-12-09 21:07:09.502 -05:00","200","","","","0","0","","000","no"
+"2","2026-12-09 21:11:30.333 -05:00","000","","","","0","0","","000","no"
