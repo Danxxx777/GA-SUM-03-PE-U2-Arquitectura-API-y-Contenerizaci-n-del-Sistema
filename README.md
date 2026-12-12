@@ -1,5 +1,24 @@
 # GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema
 
+Contenerización y despliegue de `ms-postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC) con Docker Compose, y experimentos B1 (imágenes), B2 (resiliencia) y B3 (balanceo y escala).
+
+## Levantar el sistema con Docker Compose
+
+Requisitos: Docker Desktop con Compose v2 y PowerShell. Desde la raíz del repositorio:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+docker compose ps
+curl.exe http://localhost:8004/health
+```
+
+- `.env.example` trae valores de ejemplo que sirven para una prueba local desechable; el `.env` real nunca se sube (está en `.gitignore`).
+- `docker compose ps` debe mostrar los contenedores `pe-*` en `healthy` (`pe-rabbitmq-init` termina con código 0). El primer arranque tarda varios minutos por la construcción de las imágenes.
+- `/health` de postulaciones responde `{"servicio":"postulaciones","estado":"ok"}` con HTTP 200. La API se consume por el gateway en `http://localhost:8000`.
+- Portainer: `https://localhost:9443`. Para detener el sistema conservando los datos: `docker compose down`; con `-v` también se borran los volúmenes.
+- El diagrama de contenedores, red y volúmenes está en [docs/figuras/arquitectura.tex](docs/figuras/arquitectura.tex). El código del SSDC de CHRS y su origen están en [src/ORIGEN-SSDC.md](src/ORIGEN-SSDC.md). Contrato y demostración con Postman: [docs/api](docs/api/README.md).
+
 ## B1 - Comparación de imágenes de postulaciones
 
 El [procedimiento de B1](experimentos/B1/README.md) explica cómo repetir las construcciones sin caché, las reconstrucciones con caché y los arranques hasta `healthy` usando `experimentos/B1/b1.ps1`.

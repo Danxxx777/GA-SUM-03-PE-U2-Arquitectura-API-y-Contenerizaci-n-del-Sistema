@@ -1,0 +1,20 @@
+\subsection{Despliegue con Docker Compose}
+
+\textbf{Contenido.} Para esta práctica preparé \texttt{postulaciones} y su base \texttt{db-postulaciones}. Añadí Portainer y los servicios del SSDC que necesita la práctica: \texttt{identidad}, \texttt{convocatorias}, \texttt{notificaciones}, \texttt{gateway}, sus bases de datos y RabbitMQ; los cuatro microservicios de apoyo están copiados en \texttt{src/} desde el SSDC de CHRS, según el origen documentado. También está \texttt{rabbitmq-init}, que carga las colas y el exchange y luego termina.
+
+\IfFileExists{figuras/arquitectura.tex}{\input{figuras/arquitectura}}{%
+  \IfFileExists{../../figuras/arquitectura.tex}{\input{../../figuras/arquitectura}}{\input{docs/figuras/arquitectura}}}
+
+\textbf{Red \texttt{pe-red} y puertos.} Puse los servicios en una sola red para que se encuentren por nombre, por ejemplo, el gateway llama a \texttt{http://identidad:8001} y \texttt{http://postulaciones:8004}, sin publicar esos puertos internos. El 8004, Portainer en 9443 y el panel de RabbitMQ en 15672 están limitados a \texttt{127.0.0.1} porque son para pruebas y administración local; el 8000 del gateway está publicado en todas las interfaces del equipo como entrada al API.
+
+\textbf{Volúmenes.} Los seis volúmenes conservan los datos de las tres bases, los datos de RabbitMQ, las claves de identidad y la configuración de Portainer. \texttt{docker compose down} elimina los contenedores, pero mantiene esos volúmenes; \texttt{docker compose down -v} también los elimina y se pierden esos datos. \texttt{identidad-claves} conserva las claves que usa identidad para firmar los JWT.
+
+\textbf{Healthchecks y dependencias.} PostgreSQL se comprueba con \texttt{pg\_isready}; RabbitMQ con \texttt{rabbitmq-diagnostics ping}; y los microservicios tienen una sonda HTTP a \texttt{/health}, configurada en sus Dockerfiles. \texttt{postulaciones} espera a que su base, identidad y convocatorias estén saludables porque guarda datos y consulta esas dependencias para validar tokens y convocatorias. \texttt{rabbitmq-init} espera a que RabbitMQ esté saludable, carga las definiciones y termina con código 0; \texttt{convocatorias} y \texttt{notificaciones} esperan a que complete con éxito.
+
+\textbf{Política de reinicio.} \texttt{restart: unless-stopped} hace que Docker reinicie un servicio si su proceso termina, salvo que el contenedor se haya detenido manualmente. En B2, terminar el proceso dentro del contenedor con \texttt{kill 1} permitió que la política lo reiniciara; en mis pruebas, \texttt{docker kill} lo dejó detenido y no se reinició hasta iniciarlo manualmente.
+
+\textbf{Variables y secretos.} La sintaxis \verb|${VAR:?falta...}| hace que Compose avise y falle si falta una variable necesaria. \texttt{.env} contiene los valores locales, \texttt{.env.example} sirve como plantilla y \texttt{.gitignore} excluye \texttt{.env} para no subir credenciales al repositorio.
+
+\textbf{Portainer y \texttt{docker.sock}.} Montar \texttt{docker.sock} permite a Portainer administrar Docker y da a quien controle Portainer capacidad amplia sobre los contenedores del equipo. Lo acepté para monitorear y gestionar el entorno local de la práctica, y limité su panel a \texttt{127.0.0.1:9443}.
+
+\textbf{Relación con E2.} Partí del SSDC de E2 y añadí \texttt{postulaciones} con su propia base PostgreSQL y volumen. Ajusté el gateway con \texttt{POSTULACIONES\_URL=http://postulaciones:8004} y \texttt{SPRING\_SERVLET\_MULTIPART\_ENABLED=false} para reenviar el formulario; en \texttt{postulaciones}, \texttt{ARCHIVOS\_URL=http://localhost:8004} permite acceder localmente a las descargas de archivos durante la prueba.
