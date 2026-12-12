@@ -1,0 +1,72 @@
+% Diagrama de la arquitectura desplegada (docker-compose.yml). Se incluye con \input{figuras/arquitectura}.
+% Requiere \usepackage{tikz} en el preambulo del documento principal.
+\usetikzlibrary{shapes.geometric,fit,arrows.meta,backgrounds,babel}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, transform shape,
+    font=\scriptsize,
+    >=Stealth,
+    svc/.style={draw, rounded corners=2pt, minimum width=2.45cm, minimum height=0.95cm, align=center, fill=white},
+    nuevo/.style={svc, very thick, fill=gray!15},
+    vol/.style={draw, cylinder, shape border rotate=90, aspect=0.25, minimum width=2.45cm, minimum height=0.85cm, align=center, fill=gray!8},
+    host/.style={draw, minimum width=2.45cm, minimum height=0.7cm, align=center, fill=white},
+    flujo/.style={->},
+    dato/.style={->, dashed},
+    lbl/.style={font=\tiny, fill=white, inner sep=1pt}
+]
+% Cliente y gateway
+\node[host] (cli) at (5.25,2.1) {Cliente (host)};
+\node[svc]  (gw)  at (5.25,0)   {\textbf{gateway}\\ 0.0.0.0:8000};
+% Servicios (fila 2)
+\node[svc]   (not) at (0,-2.2)    {\textbf{notificaciones}\\ :8003};
+\node[svc]   (con) at (3.5,-2.2)  {\textbf{convocatorias}\\ :8002};
+\node[nuevo] (pos) at (7,-2.2)    {\textbf{postulaciones}\\ 127.0.0.1:8004};
+\node[svc]   (ide) at (10.5,-2.2) {\textbf{identidad}\\ :8001};
+% Datos (fila 3)
+\node[svc] (rab) at (0,-4.4)    {\textbf{rabbitmq}\\ 127.0.0.1:15672};
+\node[svc] (dbc) at (3.5,-4.4)  {\textbf{db-convocatorias}\\ PostgreSQL 16.6};
+\node[svc] (dbp) at (7,-4.4)    {\textbf{db-postulaciones}\\ PostgreSQL 16.6};
+\node[svc] (dbi) at (10.5,-4.4) {\textbf{db-identidad}\\ PostgreSQL 16.6};
+% Volumenes (fila 4)
+\node[vol] (vr) at (0,-6.4)    {rabbitmq-datos};
+\node[vol] (vc) at (3.5,-6.4)  {db-convocatorias-datos};
+\node[vol] (vp) at (7,-6.4)    {db-postulaciones-datos};
+\node[vol] (vi) at (10.5,-6.4) {db-identidad-datos};
+% Fila 5
+\node[svc] (ini) at (0,-8.4)    {\textbf{rabbitmq-init}\\ termina con c\'odigo 0};
+\node[vol] (vk)  at (10.5,-8.4) {identidad-claves};
+% Portainer (fila 6)
+\node[host] (soc) at (3.5,-10.4)  {/var/run/docker.sock};
+\node[svc]  (por) at (7,-10.4)    {\textbf{portainer}\\ 127.0.0.1:9443};
+\node[vol]  (vpo) at (10.5,-10.4) {portainer-datos};
+% Gateway y cliente
+\foreach \s in {not,con,pos,ide} { \draw[flujo] (gw.south) -- (\s.north); }
+\draw[flujo] (cli) -- (gw);
+% Dependencias entre servicios
+\draw[flujo] (pos.east) -- node[lbl, above] {JWT} (ide.west);
+\draw[flujo] (pos.west) -- node[lbl, above] {consulta} (con.east);
+% Servicio -> datos
+\draw[flujo] (ide) -- (dbi);
+\draw[flujo] (pos) -- (dbp);
+\draw[flujo] (con) -- (dbc);
+\draw[flujo] (not) -- node[lbl, right] {AMQP} (rab);
+\draw[flujo] (con.south west) -- node[lbl, above right] {AMQP} (rab.north east);
+% Carga de definiciones (rodea el volumen por la izquierda)
+\draw[dato] (ini.west) -- ++(-1.1,0) |- node[lbl, pos=0.25, left] {definiciones} (rab.west);
+% Montajes de volumenes
+\draw[dotted] (rab) -- (vr);
+\draw[dotted] (dbc) -- (vc);
+\draw[dotted] (dbp) -- (vp);
+\draw[dotted] (dbi) -- (vi);
+\draw[dotted] (ide.east) -- ++(1.1,0) |- (vk.east);
+\draw[dotted] (por) -- (vpo);
+\draw[dotted] (por) -- (soc);
+% Red
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=6pt, inner sep=9pt, fit=(gw)(not)(con)(pos)(ide)(rab)(ini)(vk)(soc)(por)(vpo)] (red) {};
+\end{scope}
+\node[anchor=south west, font=\scriptsize] at (red.north west) {red \texttt{pe-red} (bridge), proyecto \texttt{ssdc-pe-u2}};
+\end{tikzpicture}
+\caption{Arquitectura desplegada con \texttt{docker-compose.yml}. Trazo grueso: servicio implementado por el grupo; trazo fino: servicios del SSDC de CHRS reutilizados de su entrega 2 (commit \texttt{245f99f}) e im\'agenes de infraestructura (PostgreSQL, RabbitMQ, Portainer). Flechas continuas: peticiones HTTP, conexi\'on a la base o mensajer\'ia AMQP; \texttt{postulaciones} valida el JWT con la clave p\'ublica de \texttt{identidad} y consulta si la convocatoria est\'a publicada. Flecha discontinua: carga de las definiciones de RabbitMQ al arrancar. L\'inea punteada: volumen nombrado o montaje. Los puertos con 127.0.0.1 solo son accesibles desde el equipo; los que no indican direcci\'on son internos de la red.}
+\label{fig:arquitectura}
+\end{figure}
