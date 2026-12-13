@@ -2,6 +2,10 @@
 
 Contenerización y despliegue de `ms-postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC) con Docker Compose, y experimentos B1 (imágenes), B2 (resiliencia) y B3 (balanceo y escala).
 
+## Video de la práctica
+
+[Ver o descargar el video final (MP4, 10 min 23 s)](evidencias/video/GA-SUM-03-video-final.mp4).
+
 ## Levantar el sistema con Docker Compose
 
 Requisitos: Docker Desktop con Compose v2 y PowerShell. Desde la raíz del repositorio:
