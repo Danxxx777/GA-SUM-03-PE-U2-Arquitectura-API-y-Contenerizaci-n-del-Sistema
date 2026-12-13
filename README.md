@@ -1,56 +1,73 @@
-# GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema
+# GA-PE-U2 - SUM | Contenerización de postulaciones
 
-Contenerización y despliegue de `ms-postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC) con Docker Compose, y experimentos B1 (imágenes), B2 (resiliencia) y B3 (balanceo y escala).
+Contenerizamos y desplegamos `ms-postulaciones` del Sistema de Selección Docente y Convocatorias (SSDC). Comparamos dos imágenes (B1), probamos la recuperación ante fallos (B2) y medimos el rendimiento con una y tres réplicas (B3).
 
-## Video de la práctica
+[Ver el video de la práctica en YouTube (6 min 56 s)](https://youtu.be/hrNaHRqJDrA)
 
-[Ver el video final en YouTube (6 min 56 s)](https://youtu.be/hrNaHRqJDrA).
+## Cómo levantamos el sistema
 
-## Levantar el sistema con Docker Compose
-
-Requisitos: Docker Desktop con Compose v2 y PowerShell. Desde la raíz del repositorio:
+Usamos Docker Desktop con Docker Compose y PowerShell. Desde la raíz del repositorio:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up -d --build
 docker compose ps
 curl.exe http://localhost:8004/health
 ```
 
-- `.env.example` trae valores de ejemplo que sirven para una prueba local desechable; el `.env` real nunca se sube (está en `.gitignore`).
-- `docker compose ps` debe mostrar los contenedores `pe-*` en `healthy` (`pe-rabbitmq-init` termina con código 0). El primer arranque tarda varios minutos por la construcción de las imágenes.
-- `/health` de postulaciones responde `{"servicio":"postulaciones","estado":"ok"}` con HTTP 200. La API se consume por el gateway en `http://localhost:8000`.
-- Portainer: `https://localhost:9443`. Para detener el sistema conservando los datos: `docker compose down`; con `-v` también se borran los volúmenes.
-- El diagrama de contenedores, red y volúmenes está en [docs/figuras/arquitectura.tex](docs/figuras/arquitectura.tex). El código del SSDC de CHRS y su origen están en [src/ORIGEN-SSDC.md](src/ORIGEN-SSDC.md). Contrato y demostración con Postman: [docs/api](docs/api/README.md).
+Para una prueba local podemos partir de los valores de `.env.example`. Guardamos las claves locales en `.env`, que Git ignora.
 
-## B1 - Comparación de imágenes de postulaciones
+En el primer arranque esperamos a que Docker construya las imágenes y a que los servicios con sonda aparezcan como `healthy`. `pe-rabbitmq-init` termina con código 0 después de inicializar RabbitMQ. Confirmamos que postulaciones responde HTTP 200 con `{"servicio":"postulaciones","estado":"ok"}`.
 
-El [procedimiento de B1](experimentos/B1/README.md) explica cómo repetir las construcciones sin caché, las reconstrucciones con caché y los arranques hasta `healthy` usando `experimentos/B1/b1.ps1`.
+- **API:** usamos el gateway en `http://localhost:8000). Consulta el [contrato OpenAPI](docs/api/openapi.yaml) y la [demostración con Postman](docs/api/README.md).
+- **Monitoreo:** abrimos Portainer en `https://localhost:9443`.
+- **Arquitectura:** consulta el [diagrama de contenedores, redes y volúmenes](docs/figuras/arquitectura.tex) y el [origen del código SSDC](src/ORIGEN-SSDC.md).
 
-Consulta las [mediciones](data/b1.csv), su [SHA-256](data/SHA256SUMS) y las [capturas](evidencias/B1/). Desde la raíz, ejecuta `python analysis/b1.py` para regenerar la tabla y el gráfico que carga la [sección B1 del informe](docs/b1.tex).
+Para detener el entorno y conservar los datos usamos `docker compose down`. La opción `-v` también elimina los volúmenes.
 
-## B2 - Resiliencia de ms-postulaciones
+## Cómo repetimos los experimentos
 
-El [procedimiento de B2](experimentos/B2/README.md) describe los dos escenarios: base de datos detenida y proceso del microservicio terminado desde dentro del contenedor, con cinco repeticiones cada uno. Se ejecutan con `experimentos/B2/preparar-b2.ps1` y `experimentos/B2/b2.ps1`.
+### B1 - Tamaño, construcción y arranque
 
-Consulta las [mediciones](data/) (`data/b2-*.csv`), su [SHA-256](data/SHA256SUMS) y las [capturas](evidencias/B2/). Para comprobar los datos, desde `data/` ejecuta `sha256sum -c SHA256SUMS` (o compara con `Get-FileHash -Algorithm SHA256`). Desde la raíz, `python analysis/b2.py` regenera la tabla y las barras que carga la [sección B2 del informe](docs/b2.tex).
+Comparamos una imagen de una etapa y otra multietapa. Medimos el tamaño, la construcción sin caché, la reconstrucción con caché tras cambiar una línea y el arranque hasta `healthy`. Hicimos tres repeticiones por variante.
 
-Hallazgo: con `docker kill` el contenedor no se reinició solo (0 de 5), pero al terminar su proceso principal desde dentro sí se recuperó en unos 5–6 s (5 de 5).
+- [Procedimiento](experimentos/B1/README.md) y [script PowerShell](experimentos/B1/b1.ps1).
+- [CSV](data/b1.csv), [capturas](evidencias/B1/) y [sección del informe](docs/b1.tex).
 
-## B3 - Balanceo y escalado de postulaciones
+### B2 - Recuperación ante fallos
 
-El [procedimiento de B3](experimentos/B3/README.md) explica la configuración con Nginx, cómo ejecutar la campaña con 1 y 3 réplicas y cómo comprobar los destinos y los SHA-256. La [campaña del 12 de diciembre](data/b3/b3-20261212-144910/) completó tres corridas por condición, con 500 solicitudes y 20 clientes simultáneos en cada una. Las 3.000 solicitudes devolvieron HTTP 200.
+Detuvimos la base y provocamos la caída del microservicio en cinco repeticiones por escenario. Con `docker kill` observamos cero reinicios automáticos de cinco intentos. Al terminar el proceso principal desde dentro del contenedor, el servicio se recuperó cinco de cinco veces, en unos 5 a 6 segundos.
 
-Desde la raíz, `python analysis/b3.py data/b3/b3-20261212-144910 --registrar-hashes` regenera la [tabla y el gráfico de B3](docs/figuras/b3-resultados.tex). Consulta también la [discusión del informe](docs/b3.tex), las [sumas SHA-256](data/SHA256SUMS), el [registro de ejecución](evidencias/B3/ejecucion-b3-20261212-144910.txt) y la [captura del registro en PowerShell](evidencias/B3/01-campana-b3-khrizzcoronel.png). Los CSV de B1 y B2 se conservan en [data](data/).
+- [Procedimiento y scripts](experimentos/B2/README.md).
+- [CSV en la carpeta de datos](data/), [capturas](evidencias/B2/) y [sección del informe](docs/b2.tex).
 
-## Compilar el informe
+### B3 - Balanceo y escalado
 
-Instalar pdfLaTeX, Biber y los paquetes LaTeX `babel` con español, `hyperref`, `tikz`, `biblatex` y `biblatex-ieee`. Compilar desde el directorio del [archivo principal](docs/informe/bloque-1/bloque-1.tex):
+Usamos Nginx para comparar una y tres réplicas. En cada condición hicimos tres corridas de 500 solicitudes con 20 clientes simultáneos. Las 3.000 solicitudes de la campaña devolvieron HTTP 200.
+
+- [Procedimiento](experimentos/B3/README.md) y [datos de la campaña](data/b3/b3-20261212-144910/).
+- [Registro de ejecución](evidencias/B3/ejecucion-b3-20261212-144910.txt), [captura](evidencias/B3/01-campana-b3-khrizzcoronel.png) y [sección del informe](docs/b3.tex).
+
+## Cómo regeneramos los resultados y el informe
+
+Con Python disponible, ejecutamos estos comandos desde la raíz para generar las tablas y los gráficos:
 
 ```powershell
-cd docs/informe/bloque-1
+python analysis/b1.py
+python analysis/b2.py
+python analysis/b3.py data/b3/b3-20261212-144910
+```
+
+Para verificar los CSV, comparamos sus hashes con [SHA256SUMS](data/SHA256SUMS). Podemos usar `sha256sum -c SHA256SUMS` desde `data/` o calcular cada hash en PowerShell con `Get-FileHash -Algorithm SHA256`.
+
+Compilamos el [informe principal](docs/informe/bloque-1/bloque-1.tex) con pdfLaTeX y Biber. Necesitamos `babel` con español, `hyperref`, `tikz`, `biblatex` y `biblatex-ieee`.
+
+```powershell
+Set-Location docs/informe/bloque-1
 pdflatex bloque-1.tex
 biber bloque-1
 pdflatex bloque-1.tex
 pdflatex bloque-1.tex
 ```
+
+Registramos las sesiones y los aportes en la [bitácora del equipo](BITACORA.md).
