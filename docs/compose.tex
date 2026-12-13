@@ -17,4 +17,4 @@
 
 \textbf{Portainer y \texttt{docker.sock}.} Montar \texttt{docker.sock} permite a Portainer administrar Docker y da a quien controle Portainer capacidad amplia sobre los contenedores del equipo. Lo acepté para monitorear y gestionar el entorno local de la práctica, y limité su panel a \texttt{127.0.0.1:9443}.
 
-\textbf{Relación con E2.} Partí del SSDC de E2 y añadí \texttt{postulaciones} con su propia base PostgreSQL y volumen. Ajusté el gateway con \texttt{POSTULACIONES\_URL=http://postulaciones:8004} y \texttt{SPRING\_SERVLET\_MULTIPART\_ENABLED=false} para reenviar el formulario; en \texttt{postulaciones}, \texttt{ARCHIVOS\_URL=http://localhost:8004} permite acceder localmente a las descargas de archivos durante la prueba.
+\textbf{Relación con E2.} Partí del SSDC de E2 y añadí \texttt{postulaciones} con su propia base PostgreSQL y volumen. Ajusté el gateway con \nolinkurl{POSTULACIONES_URL=http://postulaciones:8004} y \nolinkurl{SPRING_SERVLET_MULTIPART_ENABLED=false} para reenviar el formulario; en \texttt{postulaciones}, \nolinkurl{ARCHIVOS_URL=http://localhost:8004} permite acceder localmente a las descargas de archivos durante la prueba.
