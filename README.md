@@ -4,7 +4,7 @@ Contenerización y despliegue de `ms-postulaciones` del Sistema de Selección Do
 
 ## Video de la práctica
 
-[Ver o descargar el video final (MP4, 10 min 23 s)](evidencias/video/GA-SUM-03-video-final.mp4).
+[Ver el video final en YouTube (6 min 56 s)](https://youtu.be/hrNaHRqJDrA).
 
 ## Levantar el sistema con Docker Compose
 
