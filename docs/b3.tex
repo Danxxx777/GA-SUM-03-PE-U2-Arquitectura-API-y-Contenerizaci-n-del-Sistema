@@ -11,22 +11,35 @@ peticiones entre sus réplicas. Todas usan la misma imagen y base de datos. La c
 se aplica con un archivo complementario de Compose que permite variar el número de
 réplicas. El límite de solicitudes del gateway es igual en ambas condiciones.
 
-\textbf{Protocolo.} Se programan tres corridas alternadas por condición, cada una con
-500 GET autenticados para el mismo registro y 20 clientes simultáneos. Tras solicitar el
-número de réplicas, se comprueba que cada una atienda al menos una solicitud por el
-balanceador antes de iniciar la carga. El programa registra el entorno y los resultados
-HTTP, las latencias y las direcciones de destino en archivos de la campaña.
+\textbf{Protocolo.} Se ejecutaron tres corridas alternadas por condición, cada una con
+500 GET autenticados para el mismo registro y 20 clientes simultáneos. La máquina local
+tenía Windows 11 (compilación 26300), un AMD Ryzen 7 7730U y 15,40 GiB de RAM visibles para
+Windows. Se usaron Docker Engine 29.10.1, Compose 5.8.1 y Python 3.12.10. Tras solicitar el número
+de réplicas, se comprobó que cada una atendiera al menos una solicitud por el balanceador.
+La carga se midió después de esa comprobación, con las imágenes ya construidas.
 
 \IfFileExists{../../figuras/b3-resultados.tex}{\input{../../figuras/b3-resultados}}{%
-  \IfFileExists{figuras/b3-resultados.tex}{\input{figuras/b3-resultados}}{%
-    \textbf{Estado de B3.} Las mediciones de carga aún están pendientes. La tabla y la
-    figura se generarán con los CSV originales de una campaña completa.\par}}
+  \input{figuras/b3-resultados}}
 
-\textbf{Discusión.} La disponibilidad de la capacidad adicional depende del tiempo de
-arranque y de cuándo el balanceador puede usar las nuevas instancias. Šarić et al.\
-estudian la disponibilidad tras el escalado en un entorno Kubernetes~\cite{saric2026microservices}.
-Aquí la medida empieza con la orden de Compose y termina al comprobar una respuesta
-exitosa de cada réplica esperada por la ruta de la prueba. Comparar ese intervalo y las
-métricas de carga con los datos propios permite evaluar la hipótesis. La base compartida,
-el gateway y la ejecución de todos los componentes en una sola máquina limitan el alcance
-de las conclusiones sobre capacidad y disponibilidad del PFC.
+\textbf{Resultados.} Las 3.000 solicitudes obtuvieron HTTP 200. En cada corrida de tres
+réplicas, Nginx repartió los 500 GET en 166, 167 y 167 respuestas por destino. Al pasar
+de una a tres réplicas, la latencia media de las corridas subió de 47,31 a 50,10 ms y
+el promedio de sus p95 pasó de 70,76 a 78,77 ms. El rendimiento promedio bajó de
+434,14 a 384,24 solicitudes por segundo. Los errores se mantuvieron en 0,00\,\%.
+
+\textbf{Discusión y decisión.} Bajo esta carga, los resultados no respaldan la hipótesis
+de mejora de rendimiento. El p95 fue mayor con tres réplicas en dos de las tres parejas
+de corridas. El rendimiento con una réplica varió entre 328,41 y 603,32 solicitudes por
+segundo, por lo que el promedio es sensible a la dispersión entre corridas. El gateway,
+la base y el equipo físico eran compartidos. Con tres repeticiones no se puede atribuir
+la diferencia a uno de esos componentes. Para esta carga de prueba, el resultado favorece
+usar una réplica como configuración inicial del PFC y conservar el balanceador para repetir
+la evaluación con otras cargas.
+
+Los clientes usaron la misma ruta y el mismo registro mientras Nginx distribuyó las peticiones,
+lo que da transparencia de ubicación y de replicación en esta ruta. El escalado de una a tres
+réplicas llevó en promedio 15,23 s hasta que las tres respondieron por el balanceador. La
+medición incluye la orden de Compose, sus comprobaciones de salud y la verificación HTTP.
+Šarić et al.\ estudian la disponibilidad tras el escalado en Kubernetes~\cite{saric2026microservices}.
+Esta campaña comprobó el reparto una vez listas las réplicas. La disponibilidad durante la
+pérdida de una réplica queda por medir.

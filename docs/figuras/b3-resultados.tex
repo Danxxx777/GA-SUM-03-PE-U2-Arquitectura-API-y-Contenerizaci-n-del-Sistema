@@ -1,0 +1,33 @@
+\begin{center}\small
+\begin{tabular}{|r|r|r|r|r|r|r|}
+\hline
+Réplicas & R & Media (ms) & p95 (ms) & Sol/s & Error (\%) & Listas (s) \\ \hline
+1 & 1 & 59,28 & 87,99 & 328,41 & 0,00 & 2,53 \\ \hline
+1 & 2 & 51,31 & 79,16 & 370,68 & 0,00 & 3,07 \\ \hline
+1 & 3 & 31,35 & 45,14 & 603,32 & 0,00 & 3,02 \\ \hline
+3 & 1 & 58,06 & 88,45 & 328,22 & 0,00 & 15,05 \\ \hline
+3 & 2 & 48,49 & 78,95 & 386,95 & 0,00 & 15,58 \\ \hline
+3 & 3 & 43,76 & 68,90 & 437,55 & 0,00 & 15,06 \\ \hline
+\end{tabular}\par\smallskip
+Tabla B3. Resultados por corrida.
+\end{center}
+\noindent Latencia sobre HTTP 200. El p95 usa rango más cercano. El rendimiento incluye
+todas las solicitudes. El tiempo hasta listas incluye Compose y la verificación por
+el balanceador; en el escenario de una réplica representa volver a una y revalidarla.\par
+\begin{center}\small\textbf{Figura B3. Media de tres corridas por condición}\end{center}
+\textbf{Latencia media (ms)}\par
+\noindent\makebox[23mm][l]{1 réplica(s)}\rule{42.49mm}{1.5mm}\enspace 47,31\par
+\noindent\makebox[23mm][l]{3 réplica(s)}\rule{45.00mm}{1.5mm}\enspace 50,10\par
+\smallskip
+\textbf{p95 (ms)}\par
+\noindent\makebox[23mm][l]{1 réplica(s)}\rule{40.43mm}{1.5mm}\enspace 70,76\par
+\noindent\makebox[23mm][l]{3 réplica(s)}\rule{45.00mm}{1.5mm}\enspace 78,77\par
+\smallskip
+\textbf{Solicitudes por segundo (sol/s)}\par
+\noindent\makebox[23mm][l]{1 réplica(s)}\rule{45.00mm}{1.5mm}\enspace 434,14\par
+\noindent\makebox[23mm][l]{3 réplica(s)}\rule{39.83mm}{1.5mm}\enspace 384,24\par
+\smallskip
+\textbf{Errores (\%)}\par
+\noindent\makebox[23mm][l]{1 réplica(s)}\rule{0.00mm}{1.5mm}\enspace 0,00\par
+\noindent\makebox[23mm][l]{3 réplica(s)}\rule{0.00mm}{1.5mm}\enspace 0,00\par
+\smallskip

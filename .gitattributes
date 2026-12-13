@@ -2,3 +2,4 @@
 *.png binary
 *.pdf binary
 *.csv -text
+evidencias/B3/ejecucion-*.txt -text -whitespace

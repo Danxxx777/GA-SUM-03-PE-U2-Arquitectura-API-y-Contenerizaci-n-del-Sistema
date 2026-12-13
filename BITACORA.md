@@ -129,3 +129,11 @@
 - **Problema encontrado**: Al preparar los CSV para el commit, Git avisó de que cambiaría sus saltos de línea (CRLF a LF) por la regla `* text=auto eol=lf` de mi .gitattributes. Las sumas de SHA256SUMS corresponden a los archivos originales, así que en un clon limpio la verificación habría fallado en los seis archivos de B2.
 - **Solución y comprobación**: Añadí `*.csv -text` al .gitattributes para que Git guarde los CSV tal como están, sin editar ninguna medición. Comprobé que el contenido preparado de cada CSV tiene el hash de SHA256SUMS.
 - **Herramientas**: Usé Claude (Anthropic, Sonnet 5.5) como apoyo para revisar mi sección contra los CSV, ajustar las rutas del LaTeX y diagnosticar el problema de los saltos de línea. También me ayudó a revisar la redacción de mi parte del README y de la declaración. Yo ejecuté los comandos, comprobé los resultados y subí los commits.
+
+### 2026-12-12 · Khriz Coronel (`khrizzcoronel`)
+
+- **Responsabilidad**: Configuración del balanceo, escalado y experimento B3.
+- **Commits de implementación**: [681dfb5](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/681dfb5) y [8ebc5da](https://github.com/Danxxx777/GA-SUM-03-PE-U2-Arquitectura-API-y-Contenerizaci-n-del-Sistema/commit/8ebc5da).
+- **Qué se hizo**: Khriz habilitó el entorno local de Docker Desktop. Con asistencia de ChatGPT/Codex se compiló y arrancó el despliegue B3, se creó una postulación de prueba y se ejecutaron las seis corridas reales en su equipo, de 14:49 a 14:50 (hora de Ecuador). Cada corrida tuvo 500 GET y 20 clientes simultáneos.
+- **Problema y comprobación**: Antes de habilitar Docker y WSL no era posible ejecutar la campaña. Con el motor disponible, las 3.000 solicitudes obtuvieron HTTP 200 y Nginx repartió 166 o 167 respuestas a cada réplica en cada corrida de tres. Se verificaron las sumas de los CSV y se regeneró la [figura B3](docs/figuras/b3-resultados.tex).
+- **Evidencia**: [CSV de la campaña](data/b3/b3-20261212-144910/), [registro de ejecución](evidencias/B3/ejecucion-b3-20261212-144910.txt) y [captura personal de Khriz](evidencias/B3/01-campana-b3-khrizzcoronel.png), tomada en PowerShell al consultar el registro real en su equipo.

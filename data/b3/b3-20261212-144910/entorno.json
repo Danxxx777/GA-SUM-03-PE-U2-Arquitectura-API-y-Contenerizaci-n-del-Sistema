@@ -1,0 +1,16 @@
+{
+  "campana": "b3-20261212-144910",
+  "github": "khrizzcoronel",
+  "usuario_sistema": "Khriz Coronel",
+  "equipo": "DESKTOP-762JTFB",
+  "inicio": "2026-12-12T14:49:10.628-05:00",
+  "sistema": "Windows-11-10.0.26300-SP0",
+  "procesador": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "cpu_logicas": 16,
+  "ram_gib": 15.4,
+  "python": "3.12.10",
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "commit_base": "8ebc5daf26b15e496c05d829d8e9681de21783ef",
+  "postulacion_id": 1
+}

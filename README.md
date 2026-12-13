@@ -35,9 +35,9 @@ Hallazgo: con `docker kill` el contenedor no se reinició solo (0 de 5), pero al
 
 ## B3 - Balanceo y escalado de postulaciones
 
-El [procedimiento de B3](experimentos/B3/README.md) explica la configuración con Nginx, cómo ejecutar la campaña con 1 y 3 réplicas y cómo comprobar los destinos y los SHA-256. El script registra tres corridas por condición, con 500 solicitudes y 20 clientes simultáneos en cada una. Las mediciones de la campaña del equipo están pendientes.
+El [procedimiento de B3](experimentos/B3/README.md) explica la configuración con Nginx, cómo ejecutar la campaña con 1 y 3 réplicas y cómo comprobar los destinos y los SHA-256. La [campaña del 12 de diciembre](data/b3/b3-20261212-144910/) completó tres corridas por condición, con 500 solicitudes y 20 clientes simultáneos en cada una. Las 3.000 solicitudes devolvieron HTTP 200.
 
-Desde la raíz, `python analysis/b3.py data/b3/<campana> --registrar-hashes` regenera la tabla y el gráfico de la [sección B3 del informe](docs/b3.tex) a partir de una campaña completa. Los CSV de B1 y B2 se conservan en [data](data/).
+Desde la raíz, `python analysis/b3.py data/b3/b3-20261212-144910 --registrar-hashes` regenera la [tabla y el gráfico de B3](docs/figuras/b3-resultados.tex). Consulta también la [discusión del informe](docs/b3.tex), las [sumas SHA-256](data/SHA256SUMS), el [registro de ejecución](evidencias/B3/ejecucion-b3-20261212-144910.txt) y la [captura del registro en PowerShell](evidencias/B3/01-campana-b3-khrizzcoronel.png). Los CSV de B1 y B2 se conservan en [data](data/).
 
 ## Compilar el informe
 
